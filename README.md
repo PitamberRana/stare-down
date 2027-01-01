@@ -1,73 +1,35 @@
-# Stare Down
+# 👁️ Stare Down
 
-A blink-contest game that uses your phone's front camera. Solo vs. monsters, a Daily Challenge with a leaderboard, and 2-phone Duels with live video.
+**Don't blink.** A staring contest against monsters, and your friends, using your phone's camera.
 
-## Run it on your Mac
+<p align="center">
+  <img src="docs/home.png" width="260" alt="Stare Down home screen">
+</p>
 
-```bash
-npm install
-npm start
-```
+![The five monsters](docs/monsters.png)
 
-Then open http://localhost:8765. To reach it from a phone, the page must be on **https** (the camera needs it), e.g. `ngrok http 8765`.
+## Get it
 
-## Put it online for free (Render)
+- **Android:** download [StareDown.apk](downloads/StareDown.apk) (tap **Download** on that page), open it, and tap **Install**. If your phone asks, allow installs from this source.
+- **iPhone:** open the game in **Safari**, tap **Share ⬆︎**, then **Add to Home Screen**.
 
-No credit card needed. You need a free GitHub account and a free Render account.
+Free. No ads. No account.
 
-1. Create an empty repository on GitHub called `stare-down`.
-2. In this folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "Stare Down"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-NAME/stare-down.git
-   git push -u origin main
-   ```
-3. On https://render.com, sign in with GitHub, choose **New → Blueprint**, and pick the `stare-down` repository. It reads `render.yaml` and sets everything up on the free plan.
-4. After a few minutes you get a permanent link like `https://stare-down.onrender.com`.
+## How to play
 
-Free-plan limits to know:
-- The server sleeps after 15 minutes without visitors. The first visit after that takes about 30–60 seconds to wake it.
-- The leaderboard is stored in a file, and it's wiped whenever the server restarts or you deploy an update.
+1. Hold your phone at face height, in good light.
+2. Do the quick eye check, so the game learns your eyes.
+3. Keep your eyes open. The monsters will try everything to make you blink.
 
-## The phone apps (free)
+**Modes**
+- **Solo:** beat 5 monsters in a row.
+- **Daily Challenge:** one new monster every day. How long can you last?
+- **Duel:** two phones, live video. First to blink loses.
 
-The game lives in `www/`. The apps bundle it, including the eye tracker, so Solo works with no internet.
-Duel and the leaderboard use the server named in `www/config.js`. Change it to your Render link once you have one, then run `npx cap sync`.
+## Privacy
 
-After changing anything in `www/`:
-```bash
-npx cap sync
-```
+Your eyes are tracked on your own phone. No video leaves it, except in Duel, where it goes straight to your friend.
 
-### iPhone: install on your own phone (free Apple ID)
-1. Open `ios/App/App.xcodeproj` in Xcode.
-2. Xcode → Settings → Accounts → **+** → sign in with your Apple ID.
-3. Click **App** in the left sidebar → **Signing & Capabilities** → Team: pick your name (Personal Team). If the bundle ID is taken, change `app.staredown.game` to something unique.
-4. Plug in your iPhone, pick it at the top of Xcode, press **▶ Run**.
-5. On the iPhone: Settings → General → VPN & Device Management → trust your Apple ID. Also turn on Settings → Privacy & Security → **Developer Mode** if asked.
-6. Free Apple IDs: the app stops opening after 7 days. Plug in and press Run again to renew.
+---
 
-### Android: build the APK
-Needs Android Studio (free): https://developer.android.com/studio. Open it once so it installs the Android SDK.
-```bash
-./scripts/build-apk.sh
-```
-This builds `downloads/StareDown.apk`. The server offers it on the `/get` download page automatically.
-
-## Download page
-
-`/get` on your server (e.g. `https://stare-down.onrender.com/get`) shows:
-- Android: a Download button for the APK, plus install steps.
-- iPhone: Add to Home Screen steps.
-- Computer: a QR code to open the page on a phone.
-
-## Install it like an app (free)
-
-Open the link on the phone, then:
-- **iPhone (Safari):** Share button → **Add to Home Screen**.
-- **Android (Chrome):** ⋮ menu → **Install app**.
-
-It opens full-screen with its own icon, and Solo works offline after the first visit.
+Want to change or build the game? See [DEVELOPING.md](DEVELOPING.md).
