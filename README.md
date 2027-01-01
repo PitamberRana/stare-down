@@ -10,8 +10,12 @@
 
 ## Get it
 
-- **Android:** download [StareDown.apk](downloads/StareDown.apk) (tap **Download** on that page), open it, and tap **Install**. If your phone asks, allow installs from this source.
-- **iPhone:** open the game in **Safari**, tap **Share ⬆︎**, then **Add to Home Screen**.
+👉 **https://stare-down.onrender.com/get**
+
+- **Android:** tap **Download for Android** ([direct link](https://stare-down.onrender.com/download/StareDown.apk)), open the file, and tap **Install**. If your phone asks, allow installs from this source.
+- **iPhone:** open **https://stare-down.onrender.com** in **Safari**, tap **Share ⬆︎**, then **Add to Home Screen**.
+
+The first visit can take up to a minute while the server wakes up.
 
 Free. No ads. No account.
 

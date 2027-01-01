@@ -39,10 +39,10 @@ It needs Java 21 and the Android SDK (see below).
 
 ## Hosting (Render, free)
 
-The repo has a `render.yaml`. In Render: **New → Blueprint** → pick this repo → **Apply**.
+Render Web Service: Node, build `npm install`, start `npm start`, Free instance (also described in `render.yaml`).
 Every push to `main` redeploys automatically.
 
-Once you have the Render link, put it in `www/config.js` and run `./scripts/build-apk.sh`, so the apps use it.
+Live at **https://stare-down.onrender.com** (set in `www/config.js`, which the apps use).
 
 Free-plan limits:
 - It sleeps after 15 minutes without visitors. The next visit takes 30–60 seconds to wake it.
