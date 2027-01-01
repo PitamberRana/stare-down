@@ -1,7 +1,7 @@
 // Offline support: caches the game and the eye-tracking files after the first visit.
 // Duel and the leaderboard still need a connection.
-const CACHE = 'staredown-v2';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'staredown-v3';
+const CORE = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "config.js", ...["core","monsters","eyes","sound","game","calibration","daily","duel","draw","main"].map(n => "js/" + n + ".js")];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

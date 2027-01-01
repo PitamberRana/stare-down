@@ -10,7 +10,7 @@ fi
 for j in /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
   [ -x "$j/bin/java" ] && "$j/bin/java" -version 2>&1 | grep -q '"2[1-9]' && export JAVA_HOME="$j" && break
 done
-npx cap sync android
+npx cap sync   # updates both the iPhone and Android projects
 (cd android && ./gradlew assembleDebug)
 mkdir -p downloads
 cp android/app/build/outputs/apk/debug/app-debug.apk downloads/StareDown.apk
