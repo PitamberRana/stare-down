@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stare Down">
+<meta name="theme-color" content="#07070d">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<title>Stare Down</title>
+<style>
+  :root{
+    --bg:#07070d; --surface:rgba(255,255,255,.06); --surface2:rgba(255,255,255,.1); --line:rgba(255,255,255,.12);
+    --text:#eef1ff; --muted:#9aa3c7; --accent:#ff4d6d; --accent2:#7fd3ff; --good:#5ee6a0; --warn:#ffd166;
+    --r:20px; --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;touch-action:manipulation;overscroll-behavior:none}
+  canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none!important}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.5}
+
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:18px;padding:16px 28px;border-radius:999px;background:var(--accent);color:#fff;box-shadow:0 8px 30px -8px #ff4d6d99;transition:transform .12s}
+  .btn.secondary{background:var(--surface2);box-shadow:none;border:1px solid var(--line);color:var(--text)}
+  .btn.small{font-size:15px;padding:11px 20px}
+  .btn.wide{width:100%}
+  .icon-btn{width:42px;height:42px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;font-size:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+  /* screens & cards */
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + var(--st)) 20px calc(20px + var(--sb));gap:18px;background:radial-gradient(120% 80% at 50% 0%,#1d1530 0%,var(--bg) 60%);overflow-y:auto;animation:fade .25s ease}
+  .screen.dim{background:rgba(5,5,10,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .card{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;animation:rise .3s ease;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .muted{color:var(--muted)}
+  .tiny{font-size:12px}
+  h2{font-size:30px;font-weight:900;letter-spacing:.02em}
+
+  /* home */
+  #start{justify-content:flex-start}
+  .topbar{width:min(420px,100%);display:flex;justify-content:flex-end;gap:8px}
+  .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:2vh}
+  .logo svg{width:120px;height:72px;filter:drop-shadow(0 0 24px #ff4d6d88)}
+  .logo h1{font-size:clamp(40px,12vw,60px);font-weight:900;letter-spacing:.06em;line-height:1;background:linear-gradient(180deg,#fff,#ffb3c1);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo p{color:var(--muted);font-size:15px}
+  #lid{animation:blink 5s infinite;transform-origin:60px 36px}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.05)}}
+  .stats{display:flex;gap:10px;width:min(420px,100%)}
+  .stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .modes{display:flex;flex-direction:column;gap:12px;width:min(420px,100%)}
+  .mode{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;transition:background .15s,transform .12s;animation:rise .35s ease backwards}
+  .mode:nth-child(2){animation-delay:.05s}.mode:nth-child(3){animation-delay:.1s}
+  .mode:hover{background:var(--surface2)}
+  .mode .ic{width:48px;height:48px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:24px}
+  .mode .tx{flex:1}
+  .mode .tx b{display:block;font-size:18px}
+  .mode .tx small{color:var(--muted);font-size:13px}
+  .mode .chev{color:var(--muted);font-size:22px}
+  #status{min-height:22px;font-size:14px;color:var(--warn);display:flex;align-items:center;gap:8px}
+  .spin{width:16px;height:16px;border:2px solid #ffffff33;border-top-color:var(--warn);border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .privacy{font-size:12px;color:var(--muted);max-width:340px;text-align:center;line-height:1.5}
+
+  /* in-game HUD */
+  #hud{position:fixed;top:0;left:0;right:0;padding:calc(12px + var(--st)) 14px 0;display:flex;align-items:center;gap:8px;pointer-events:none}
+  #hud > *{pointer-events:auto}
+  .pill{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;letter-spacing:.06em;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #best{margin-left:auto}
+  #time{position:fixed;top:calc(64px + var(--st));left:0;right:0;text-align:center;font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000;pointer-events:none}
+  #eye{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + var(--sb));background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .bar{width:110px;height:8px;background:#ffffff14;border-radius:4px;margin-top:6px;overflow:hidden;position:relative}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;border-radius:4px;transition:width .08s}
+  .bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+  video#cam{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + var(--sb));width:76px;height:100px;object-fit:cover;border-radius:16px;transform:scaleX(-1);border:2px solid var(--line);box-shadow:0 6px 20px #0008}
+  #peer{display:none}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+  /* rest sheet */
+  .sheet{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--sb));margin:0 auto;max-width:420px;background:rgba(14,14,24,.88);border:1px solid var(--line);border-radius:28px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:rise .3s ease;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  #rest:not(.hidden) ~ #eye, #rest:not(.hidden) ~ #cam{display:none!important}
+  .sheet .title{font-weight:900;font-size:22px;color:var(--good)}
+
+  /* over */
+  #overTitle{font-size:clamp(36px,11vw,52px);font-weight:900;letter-spacing:.03em}
+  .bigstat{font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+  input{font:inherit;font-size:18px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#0e0f1c;color:#fff;text-align:center;width:100%;user-select:text;-webkit-user-select:text;outline:none}
+  input:focus{border-color:var(--accent2)}
+  #lb{list-style:none;width:100%;max-height:30vh;overflow:auto;text-align:left;font-size:15px;border-radius:14px;background:#ffffff08}
+  #lb li{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #ffffff0d}
+  #lb li:last-child{border:0}
+  #lb li.me{color:var(--good);font-weight:800}
+  .row{display:flex;gap:10px;width:100%}
+  .row > *{flex:1}
+
+  /* duel */
+  #code{font-size:54px;font-weight:900;letter-spacing:.22em;color:var(--warn);font-variant-numeric:tabular-nums}
+  .or{display:flex;align-items:center;gap:10px;width:100%;color:var(--muted);font-size:13px}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  #duelStatus{min-height:20px;font-size:14px;color:var(--warn)}
+
+  /* settings */
+  .opt{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);text-align:left}
+  .opt:last-of-type{border:0}
+  .opt small{display:block;color:var(--muted);font-size:12px}
+  .toggle{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:999px;background:#ffffff22;position:relative;cursor:pointer;transition:background .2s;flex:none}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+  .toggle:checked{background:var(--good)}
+  .toggle:checked::after{left:23px}
+  .seg{display:flex;background:#ffffff10;border-radius:12px;padding:3px;gap:3px}
+  .seg button{padding:8px 12px;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
+  .seg button.on{background:var(--surface2);color:var(--text)}
+  .calmeter{position:relative;width:100%;height:16px;border-radius:8px;background:#ffffff12;overflow:visible}
+  .calmeter i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .06s}
+  .calmeter b{position:absolute;top:-5px;bottom:-5px;width:3px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff}
+  .calmeter.hit i{background:var(--good)}
+  .callabels{display:flex;justify-content:space-between;width:100%;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em;margin-top:-6px}
+  #calCount{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+  .steps{display:flex;flex-direction:column;gap:14px;width:100%;text-align:left}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step .n{width:34px;height:34px;flex:none;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-weight:900}
+  .step b{display:block}
+  .step span{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="flash"></div>
+<div id="hud" class="hidden">
+  <button id="reset" class="icon-btn" aria-label="Menu">✕</button>
+  <span id="round" class="pill">ROUND 1</span>
+  <span id="best" class="pill">BEST 0</span>
+</div>
+<div id="time"></div>
+<video id="peer" autoplay playsinline></video>
+<div id="rest" class="sheet hidden">
+  <div class="title">😌 Rest your eyes</div>
+  <div class="muted">Blink as much as you like. This doesn't count.</div>
+  <div id="restNext" class="tiny muted"></div>
+  <button id="ready" class="btn wide">I'm ready</button>
+</div>
+<div id="eye" class="hidden">EYES<div class="bar"><i id="eyebar"></i><b id="eyeline"></b></div></div>
+<video id="cam" class="hidden" autoplay playsinline muted></video>
+
+<!-- Home -->
+<div id="start" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" id="openHow" aria-label="How to play">?</button>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">⚙︎</button>
+  </div>
+  <div class="logo">
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <defs><radialGradient id="ir" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd166"/><stop offset=".6" stop-color="#ff4d6d"/><stop offset="1" stop-color="#5a0a1a"/></radialGradient></defs>
+      <g id="lid">
+        <path d="M4 36 Q60 -10 116 36 Q60 82 4 36Z" fill="#fff5e0"/>
+        <circle cx="60" cy="36" r="22" fill="url(#ir)"/>
+        <ellipse cx="60" cy="36" rx="5" ry="16" fill="#000"/>
+        <circle cx="52" cy="28" r="4" fill="#fff" opacity=".9"/>
+      </g>
+    </svg>
+    <h1>STARE DOWN</h1>
+    <p>Don't blink. Don't lose.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="statBest">0</b><span>Best solo run</span></div>
+    <div class="stat"><b id="statDaily">–</b><span>Your best today</span></div>
+  </div>
+  <div class="modes">
+    <button class="mode" data-mode="solo"><span class="ic" style="background:#ff4d6d26">👁️</span><span class="tx"><b>Solo</b><small>Beat 5 monsters in a row</small></span><span class="chev">›</span></button>
+    <button class="mode" data-mode="daily"><span class="ic" style="background:#ffd16626">🏆</span><span class="tx"><b>Daily Challenge</b><small>Same monster for everyone. Top the leaderboard</small></span><span class="chev">›</span></button>
+    <button class="mode" data-mode="duel"><span class="ic" style="background:#7fd3ff26">⚔️</span><span class="tx"><b>Duel a friend</b><small>Two phones, live video. First to blink loses</small></span><span class="chev">›</span></button>
+  </div>
+  <p id="status"></p>
+  <p class="privacy">Your eyes are tracked on your phone. Video is only shared in Duel, straight to your friend.</p>
+</div>
+
+<!-- Game over -->
+<div id="over" class="screen dim hidden">
+  <div class="card">
+    <div id="overTitle" style="color:#ff8a95">YOU BLINKED</div>
+    <div id="overStat" class="bigstat"></div>
+    <p id="overText" class="muted"></p>
+    <div id="dailyBox" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+      <div id="submitRow" class="row">
+        <input id="pname" maxlength="16" placeholder="Your name" autocomplete="nickname">
+        <button id="submit" class="btn secondary small" style="flex:none">Post</button>
+      </div>
+      <div id="lbTitle" class="tiny muted" style="align-self:flex-start;font-weight:800;letter-spacing:.08em">TODAY'S TOP STARES</div>
+      <ol id="lb"></ol>
+    </div>
+    <div class="row">
+      <button id="toMenu" class="btn secondary">Menu</button>
+      <button id="again" class="btn">Try again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Duel lobby -->
+<div id="duel" class="screen hidden">
+  <div class="card">
+    <h2>⚔️ Duel</h2>
+    <p class="muted">Both phones open this page. One creates a room, the other joins with the code.</p>
+    <button id="create" class="btn wide">Create a room</button>
+    <div id="codeBox" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div class="tiny muted">SEND THIS CODE TO YOUR FRIEND</div>
+      <div id="code"></div>
+      <button id="shareCode" class="btn secondary small">Share invite</button>
+    </div>
+    <div class="or">or join one</div>
+    <div class="row">
+      <input id="joinCode" maxlength="4" placeholder="CODE" style="text-transform:uppercase;letter-spacing:.25em;font-weight:800">
+      <button id="join" class="btn secondary" style="flex:none">Join</button>
+    </div>
+    <p id="duelStatus"></p>
+    <button id="duelBack" class="btn secondary small">Back</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="screen dim hidden">
+  <div class="card">
+    <h2>Settings</h2>
+    <label class="opt"><span>Sound<small>Heartbeat, ambience and monster scares</small></span><input type="checkbox" class="toggle" id="optSound"></label>
+    <label class="opt"><span>Vibration<small>Buzz on scares and countdown</small></span><input type="checkbox" class="toggle" id="optVibe"></label>
+    <div class="opt" style="flex-direction:column;align-items:flex-start;gap:10px"><span>Blink sensitivity<small>Fine-tune after the eye check. Relaxed = harder to trigger</small></span>
+      <div class="seg" id="optSens"><button data-v="relaxed">Relaxed</button><button data-v="normal">Normal</button><button data-v="strict">Strict</button></div>
+    </div>
+    <button id="openCalib" class="btn secondary wide">👁️ Eye check &amp; blink test</button>
+    <button class="btn wide" data-close>Done</button>
+  </div>
+</div>
+
+<!-- Eye calibration + blink test -->
+<div id="calibScr" class="screen dim hidden">
+  <div class="card">
+    <div id="calStep" class="tiny muted" style="font-weight:800;letter-spacing:.1em">EYE CHECK</div>
+    <h2 id="calTitle">Let's learn your eyes</h2>
+    <p id="calText" class="muted">10 seconds so blinks always get caught and squints never do. Hold the phone at face height in good light.</p>
+    <div id="calMeterWrap" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px">
+      <div class="calmeter" id="calMeter"><i id="calFill"></i><b id="calThr"></b></div>
+      <div class="callabels"><span>CLOSED</span><span>OPEN</span></div>
+    </div>
+    <div id="calProgWrap" class="bar hidden" style="width:100%;height:6px"><i id="calProg" style="transition:none"></i></div>
+    <div id="calCountWrap" class="hidden"><div id="calCount">0</div><div class="tiny muted">BLINKS CAUGHT</div></div>
+    <p id="calInfo" style="color:var(--warn);min-height:20px;font-size:14px"></p>
+    <button id="calStart" class="btn wide">Start eye check</button>
+    <div id="calBtns" class="row hidden"><button id="calRedo" class="btn secondary">Redo</button><button id="calDone" class="btn">Looks good</button></div>
+  </div>
+</div>
+
+<!-- How to play -->
+<div id="howto" class="screen dim hidden">
+  <div class="card">
+    <h2>How to play</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div><b>Hold your phone at face height</b><span>Good light on your face helps the camera.</span></div></div>
+      <div class="step"><span class="n">2</span><div><b>Keep your eyes open at 3-2-1</b><span>The game learns your normal eye size, so squinting won't count.</span></div></div>
+      <div class="step"><span class="n">3</span><div><b>Don't blink</b><span>Monsters flash, shake and lunge to make you blink. Outlast them.</span></div></div>
+      <div class="step"><span class="n">📲</span><div><b>Make it an app</b><span>Share button → <b>Add to Home Screen</b> (iPhone), or menu → <b>Install app</b> (Android).</span></div></div>
+    </div>
+    <button class="btn wide" data-close>Got it</button>
+  </div>
+</div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "./vendor/vision_bundle.mjs";
+// Inside the phone app, Duel + leaderboard talk to the online server (set in config.js).
+// On the website they use the same server that served the page.
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const SERVER = NATIVE ? (window.STARE_SERVER || '').replace(/\/$/, '') : '';
+const API = path => (SERVER || '') + '/api/' + path;
+const WEB_URL = SERVER || (location.origin + location.pathname.replace(/[^/]*$/, ''));
+const HDRS = { 'ngrok-skip-browser-warning': '1' };
+
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+const video = $('cam');
+let W, H;
+function resize(){ const d = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; ctx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize', resize); resize();
+
+// ---------- Monsters ----------
+const GHOSTS = [
+  { name:'Grub',       hue:95,  sat:35, light:34, eyeHue:55,  layout:'cyclops', goal:8,  tricks:0, horns:0, spikes:0,  teeth:8,  fangs:false, mouthW:55, wide:1.05, slit:false, seed:11 },
+  { name:'Snarl',      hue:15,  sat:45, light:30, eyeHue:40,  layout:'pair',    goal:12, tricks:1, horns:1, spikes:0,  teeth:10, fangs:true,  mouthW:75, wide:1.0,  slit:true,  seed:23 },
+  { name:'The Widow',  hue:290, sat:30, light:22, eyeHue:330, layout:'spider',  goal:16, tricks:2, horns:0, spikes:14, teeth:12, fangs:true,  mouthW:60, wide:.95, slit:true,  seed:37 },
+  { name:'Cyclops King',hue:0,  sat:40, light:26, eyeHue:20,  layout:'king',    goal:20, tricks:3, horns:2, spikes:18, teeth:14, fangs:true,  mouthW:85, wide:1.1,  slit:true,  seed:41, tentacles:0 },
+  { name:'The Abyss',  hue:230, sat:35, light:18, eyeHue:180, layout:'swarm',   goal:25, tricks:4, horns:2, spikes:24, teeth:16, fangs:true,  mouthW:90, wide:1.08, slit:true,  seed:59, tentacles:6 },
+];
+const ghostFor = r => { const g = GHOSTS[Math.min(r, GHOSTS.length-1)]; return { ...g, goal: g.goal + Math.max(0, r-GHOSTS.length+1)*5 }; };
+
+// ---------- Eye tracking ----------
+// Each eye's openness = average gap between 3 pairs of eyelid points / eye width.
+// It's compared against YOUR open-eye size, which keeps re-learning as you move.
+// A blink = lids dropping below your personal threshold (set by calibration, between
+// your squint and your closed eyes). Catches fast blinks from a single camera frame
+// when the face tracker agrees, so short blinks aren't missed.
+const EYE_L = { c:[33,133], v:[[160,144],[159,145],[158,153]] };
+const EYE_R = { c:[362,263], v:[[385,380],[386,374],[387,373]] };
+const d2 = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const ear = (p,e) => e.v.reduce((s,[a,b]) => s + d2(p[a],p[b]), 0) / 3 / d2(p[e.c[0]],p[e.c[1]]);
+const median = a => { const b = [...a].sort((x,y)=>x-y); return b[Math.floor(b.length/2)] || 0; };
+const pct = (a,q) => { const b = [...a].sort((x,y)=>x-y); return b[Math.min(b.length-1, Math.floor(b.length*q))] || 0; };
+
+// settings + personal calibration (saved on the phone)
+const opts = Object.assign({ sound:true, vibe:true, sens:'normal' }, JSON.parse(localStorage.getItem('staredown-opts') || '{}'));
+let cal = JSON.parse(localStorage.getItem('staredown-cal') || 'null'); // { thr, closed, squint }
+const SENS_OFF = { relaxed:-.07, normal:0, strict:.07 };
+const thrNow = () => Math.min(.75, Math.max(.15, (cal?.thr ?? .42) + (SENS_OFF[opts.sens] || 0)));
+let BLINK_RATIO = thrNow();
+const saveOpts = () => { localStorage.setItem('staredown-opts', JSON.stringify(opts)); BLINK_RATIO = thrNow(); document.getElementById('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%'; if(master) master.gain.value = opts.sound ? 1 : 0; };
+const vibe = p => { if(opts.vibe) navigator.vibrate?.(p); };
+
+let landmarker, lastVideoTime = -1;
+let openness = 1, faceSeen = false, calib = [];
+const det = { baseL:0, baseR:0, below:0, fired:false, lastOpenT:0, onBlink:null, rec:null };
+function resetBase(){ det.baseL = det.baseR = 0; }
+
+function readEyes(now){
+  if(!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, now);
+  const p = res.faceLandmarks?.[0];
+  if(!p){ faceSeen = false; det.below = 0; return; }
+  faceSeen = true;
+  const bs = res.faceBlendshapes?.[0]?.categories || [];
+  const g = n => bs.find(c => c.categoryName === n)?.score || 0;
+  const eL = ear(p, EYE_L), eR = ear(p, EYE_R);
+  const bl = (g('eyeBlinkLeft') + g('eyeBlinkRight')) / 2;
+  const down = (g('eyeLookDownLeft') + g('eyeLookDownRight')) / 2;
+  if(det.rec) det.rec.push({ eL, eR, bl });           // calibration / countdown recording
+  if(!det.baseL){ if(bl > .35) return; det.baseL = eL; det.baseR = eR; }
+  const o = ((eL/det.baseL) + (eR/det.baseR)) / 2;
+  openness = o;
+  if(o > .8) det.lastOpenT = now;
+
+  const thr = BLINK_RATIO;
+  if(o < thr) det.below++; else { det.below = 0; det.fired = false; }
+  // 2+ frames below = blink. 1 frame = blink only if it was a sudden drop and the tracker agrees.
+  let blink = det.below >= 2 || (det.below === 1 && bl > .45 && now - det.lastOpenT < 350);
+  if(down > .45 && bl < .5) blink = false;           // looking down at the phone, not blinking
+  if(blink && !det.fired){ det.fired = true; det.onBlink?.(now); }
+
+  // keep learning your open-eye size (ignores squints and blinks)
+  if(o > .82 && o < 1.4 && det.below === 0 && bl < .3){ det.baseL += (eL-det.baseL)*.03; det.baseR += (eR-det.baseR)*.03; }
+}
+
+async function init(){
+  setStatus('Loading eye tracker…');
+  const files = await FilesetResolver.forVisionTasks("./vendor/wasm");
+  landmarker = await FaceLandmarker.createFromOptions(files, {
+    baseOptions:{ modelAssetPath:"./vendor/face_landmarker.task", delegate:"GPU" },
+    outputFaceBlendshapes:true, runningMode:"VIDEO", numFaces:1
+  });
+  setStatus('Allow the camera…');
+  const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480}, frameRate:{ ideal:60, min:24 } }, audio:false });
+  video.srcObject = stream; await video.play();
+  setStatus('');
+}
+
+// ---------- Sound (tiny synth, no files) ----------
+// ---------- Sound design (all synthesized live, no audio files) ----------
+let ac, master, verb, noiseBuf, amb = null;
+function audioInit(){
+  if(ac) return ac.resume();
+  ac = new (window.AudioContext||window.webkitAudioContext)();
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+  master = ac.createGain(); master.gain.value = opts.sound ? 1 : 0;
+  master.connect(comp).connect(ac.destination);
+  // reverb from a generated impulse
+  verb = ac.createConvolver();
+  const len = ac.sampleRate*2.8, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for(let c=0;c<2;c++){ const d = ir.getChannelData(c); for(let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 2.6); }
+  verb.buffer = ir;
+  const vg = ac.createGain(); vg.gain.value = .45; verb.connect(vg).connect(master);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
+}
+const now_ = () => ac.currentTime;
+function out(node, wet=.3){ node.connect(master); if(wet){ const g = ac.createGain(); g.gain.value = wet; node.connect(g).connect(verb); } return node; }
+function env(g, t, a, peak, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t+a); g.gain.exponentialRampToValueAtTime(0.0001, t+a+d); }
+function osc(type, f, t, dur, peak, { to, a=.005, wet=.3, detune=0, filter } = {}){
+  if(!ac || !opts.sound) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune;
+  if(to) o.frequency.exponentialRampToValueAtTime(to, t+dur);
+  env(g, t, a, peak, dur);
+  let n = o.connect(g);
+  if(filter){ const bq = ac.createBiquadFilter(); bq.type = filter[0]; bq.frequency.value = filter[1]; bq.Q.value = filter[2]||1; n = n.connect(bq); }
+  out(n, wet); o.start(t); o.stop(t+a+dur+.05);
+}
+function noise(t, dur, peak, type, f0, f1, { a=.005, q=1, wet=.3 } = {}){
+  if(!ac || !opts.sound) return;
+  const s = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; s.loop = true; bq.type = type; bq.Q.value = q;
+  bq.frequency.setValueAtTime(f0, t); if(f1) bq.frequency.exponentialRampToValueAtTime(f1, t+dur);
+  env(g, t, a, peak, dur);
+  out(s.connect(bq).connect(g), wet); s.start(t); s.stop(t+a+dur+.05);
+}
+
+// Dark ambience: detuned drone + wind, gets louder/brighter with tension
+function ambStart(){
+  if(!ac || amb) return;
+  const g = ac.createGain(); g.gain.value = 0; out(g, .5);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(g);
+  const oscs = [55, 55.4, 82.4, 110.7].map((f,i) => { const o = ac.createOscillator(); o.type = i<2 ? 'sawtooth' : 'triangle'; o.frequency.value = f; const og = ac.createGain(); og.gain.value = i<2 ? .05 : .03; o.connect(og).connect(lp); o.start(); return o; });
+  const w = ac.createBufferSource(); w.buffer = noiseBuf; w.loop = true;
+  const wf = ac.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 500; wf.Q.value = .8;
+  const wg = ac.createGain(); wg.gain.value = .05; w.connect(wf).connect(wg).connect(g); w.start();
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .13; lg.gain.value = 300; lfo.connect(lg).connect(wf.frequency); lfo.start();
+  amb = { g, lp, oscs };
+  g.gain.linearRampToValueAtTime(.55, now_()+2);
+}
+function ambTension(p, calm){ // p 0..1
+  if(!amb) return;
+  const t = now_();
+  amb.g.gain.setTargetAtTime(calm ? .25 : .45 + p*.5, t, .3);
+  amb.lp.frequency.setTargetAtTime(calm ? 200 : 260 + p*900, t, .3);
+}
+
+// Heartbeat, speeds up as you hold the stare
+let nextBeat = 0, lastAmb = 0;
+function heartbeat(p){
+  if(!ac || !opts.sound) return;
+  const t = now_(); if(t < nextBeat) return;
+  const bpm = 62 + p*90; nextBeat = t + 60/bpm;
+  const v = .35 + p*.45;
+  osc('sine', 75, t, .16, v, { to: 38, wet: .05 });
+  osc('sine', 68, t+.17, .2, v*.75, { to: 34, wet: .05 });
+  noise(t, .05, v*.15, 'lowpass', 300, 0, { wet: 0 });
+}
+
+const SFX = {
+  click(){ if(!ac) return; const t = now_(); osc('triangle', 1200, t, .04, .08, { wet: 0 }); },
+  tick(n){ const t = now_(); const f = [0, 660, 590, 520][n] || 600;
+    osc('triangle', f, t, .22, .35, { wet: .35 }); osc('sine', f*2, t, .1, .12, { wet: .2 }); noise(t, .03, .2, 'highpass', 3000, 0, { wet: 0 }); },
+  go(){ const t = now_();
+    osc('sine', 110, t, .9, .9, { to: 40, wet: .2 }); noise(t, .6, .5, 'lowpass', 2500, 120, { wet: .5 });
+    [220, 233, 330].forEach(f => osc('sawtooth', f, t, 1.2, .08, { a: .01, wet: .6, filter: ['lowpass', 1400] })); },
+  roundIn(){ const t = now_(); [55, 58.3].forEach(f => osc('sawtooth', f, t, 2.2, .18, { a: .4, wet: .7, filter: ['lowpass', 500] }));
+    noise(t, 1.8, .15, 'bandpass', 200, 1600, { a: .6, q: 3, wet: .8 }); },
+  flash(){ const t = now_(); noise(t, .25, .6, 'highpass', 2000, 0, { wet: .6 }); osc('square', 2200, t, .12, .1, { to: 900, wet: .4 }); },
+  shake(){ const t = now_(); noise(t, .9, .7, 'lowpass', 180, 60, { a: .05, wet: .3 }); osc('sine', 42, t, .9, .6, { a: .05, wet: .1 }); },
+  lunge(){ const t = now_(); noise(t, .45, .5, 'bandpass', 300, 3000, { a: .12, q: 2, wet: .4 });
+    const o = ac && opts.sound && ac.createOscillator();
+    if(o){ const g = ac.createGain(), tr = ac.createOscillator(), tg = ac.createGain(), f = ac.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(60, t+.7);
+      tr.frequency.value = 28; tg.gain.value = 30; tr.connect(tg).connect(o.frequency);
+      f.type = 'lowpass'; f.frequency.value = 900; env(g, t, .06, .35, .7);
+      out(o.connect(f).connect(g), .4); o.start(t); tr.start(t); o.stop(t+.9); tr.stop(t+.9); } },
+  flicker(){ const t = now_(); for(let i=0;i<7;i++){ osc('square', 200+Math.random()*2400, t+i*.045, .035, .08, { wet: .1 }); } noise(t, .3, .15, 'highpass', 6000, 0, { wet: 0 }); },
+  scream(){ const t = now_();
+    [1, 1.06, 1.5, 2.02].forEach((m,i) => osc('sawtooth', 620*m, t, 1.1, .12, { to: 180*m, a: .04, detune: i*12, wet: .7, filter: ['bandpass', 1500, 1.5] }));
+    noise(t, 1, .45, 'bandpass', 2500, 700, { a: .03, q: 1.2, wet: .7 }); },
+  win(){ const t = now_(); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f,i) => { osc('triangle', f, t+i*.09, .9, .22, { wet: .7 }); osc('sine', f*2, t+i*.09, .5, .06, { wet: .8 }); });
+    noise(t, 1.4, .06, 'highpass', 6000, 0, { a: .3, wet: .9 }); },
+  lose(){ const t = now_();
+    noise(t, .5, .9, 'lowpass', 6000, 300, { wet: .5 }); osc('sine', 90, t, 1.2, 1, { to: 30, wet: .2 });
+    [185, 196, 277, 293.7].forEach(f => osc('sawtooth', f, t, 1.6, .12, { to: f*.5, a: .01, wet: .8, filter: ['lowpass', 2200] })); },
+  rest(){ const t = now_(); [261.6, 329.6, 392].forEach((f,i) => osc('sine', f, t+i*.12, 1.8, .07, { a: .25, wet: .9 })); },
+  joined(){ const t = now_(); [440, 660].forEach((f,i) => osc('triangle', f, t+i*.1, .3, .2, { wet: .4 })); },
+};
+// kept for older call sites
+function tone(freq, dur, type='sine', vol=.15, slide=0){ if(!ac) return; osc(type, freq, now_(), dur, vol, slide ? { to: freq*slide } : {}); }
+function startDrone(){ ambStart(); }
+
+// ---------- Game ----------
+let state = 'menu', round = 0, t0 = 0, elapsed = 0, nextTrick = 0;
+let shake = 0, lunge = 0, fade = 0, glitch = 0;
+let best = +localStorage.getItem('staredown-best') || 0;
+$('best').textContent = 'BEST ' + best;
+$('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%';
+
+let mode = 'solo', daily = null, dailyRng = Math.random;
+const DUEL_MON = { ...GHOSTS[1], name:'Your opponent', goal:Infinity, tricks:0 };
+const rand = () => mode === 'daily' ? dailyRng() : Math.random();
+function cur(){ return mode === 'daily' && daily ? daily.mon : mode === 'duel' ? DUEL_MON : ghostFor(round); }
+const hideAll = () => ['start','over','duel','rest','settings','howto','calibScr'].forEach(id => $(id).classList.add('hidden'));
+function setStatus(t){ const el = $('status'); el.textContent = t; if(t.endsWith('…')){ const sp = document.createElement('span'); sp.className = 'spin'; el.prepend(sp); } }
+function showHUD(on){ ['hud','eye','cam'].forEach(id => $(id).classList.toggle('hidden', !on)); if(!on) $('time').textContent = ''; }
+const todayKey = () => 'staredown-daily-' + new Date().toISOString().slice(0,10);
+function updateStats(){
+  $('statBest').textContent = best ? `${best} monster${best===1?'':'s'}` : '0';
+  const d = +localStorage.getItem(todayKey()); $('statDaily').textContent = d ? d.toFixed(1) + 's' : '–';
+}
+updateStats();
+// sheets
+$('openSettings').onclick = () => $('settings').classList.remove('hidden');
+$('openHow').onclick = () => $('howto').classList.remove('hidden');
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.screen').classList.add('hidden'); localStorage.setItem('staredown-seen-howto', 1); });
+if(!localStorage.getItem('staredown-seen-howto')) $('howto').classList.remove('hidden');
+$('optSound').checked = opts.sound; $('optVibe').checked = opts.vibe;
+$('optSound').onchange = e => { opts.sound = e.target.checked; saveOpts(); };
+$('optVibe').onchange = e => { opts.vibe = e.target.checked; saveOpts(); if(opts.vibe) vibe(40); };
+const segs = [...document.querySelectorAll('#optSens button')];
+const paintSeg = () => segs.forEach(b => b.classList.toggle('on', b.dataset.v === opts.sens));
+segs.forEach(b => b.onclick = () => { opts.sens = b.dataset.v; saveOpts(); paintSeg(); }); paintSeg();
+const inviteCode = new URLSearchParams(location.search).get('duel');
+if(inviteCode) setStatus(`You're invited to a duel! Tap "Duel a friend".`);
+
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => {
+  try { audioInit(); SFX.click(); if(!landmarker) await init(); }
+  catch(e){ setStatus('Could not start: ' + e.message); return; }
+  mode = b.dataset.mode; startDrone();
+  if(!cal){ hideAll(); return runCalibration(() => b.click()); }
+  if(mode === 'daily'){
+    setStatus("Loading today's challenge…");
+    try { daily = await (await fetch(API('daily'), { headers: HDRS })).json(); }
+    catch { setStatus("Couldn't reach the leaderboard server."); return; }
+    const base = GHOSTS[daily.seed % GHOSTS.length];
+    daily.mon = { ...base, name: base.name + ' (Daily)', goal: Infinity, tricks: 4 };
+    setStatus('');
+  }
+  hideAll();
+  if(mode === 'duel'){ $('duel').classList.remove('hidden'); if(inviteCode) $('joinCode').value = inviteCode.toUpperCase().slice(0,4); return; }
+  showHUD(true); round = 0; startRound();
+});
+
+function restart(){
+  hideAll(); $('flash').style.opacity=0; lunge = shake = glitch = 0;
+  if(mode === 'duel') return enterDuelRest();
+  round = 0; startRound();
+}
+function backToMenu(){
+  hideAll(); state = 'menu'; showHUD(false); updateStats(); $('codeBox').classList.add('hidden'); $('create').classList.remove('hidden'); $('shareCode').textContent = 'Share invite'; $('duelStatus').textContent = ''; $('start').classList.remove('hidden');
+  if(ws){ ws.onclose = null; ws.close(); ws = null; } if(pc){ pc.close(); pc = null; } $('peer').srcObject = null;
+}
+$('again').onclick = restart;
+$('reset').onclick = backToMenu;
+$('toMenu').onclick = backToMenu;
+$('duelBack').onclick = backToMenu;
+
+let lastBeep = -1;
+const REST_S = 8;
+function endRest(){
+  if(state !== 'rest') return;
+  if(mode === 'duel'){ if(meReady) return; meReady = true; wsSend({t:'ready'}); $('ready').textContent = 'Waiting for opponent…'; return maybeDuelStart(); }
+  $('rest').classList.add('hidden'); startRound();
+}
+$('ready').onclick = endRest;
+function startRound(){ lastBeep = -1; state = 'countdown'; t0 = performance.now(); det.rec = []; det.onBlink = null; nextTrick = 2.5; fade = 0; if(mode==='daily') dailyRng = rng(daily.seed); $('round').textContent = mode==='solo' ? 'ROUND ' + (round+1) : mode==='daily' ? 'DAILY ' + daily.date.slice(5) : 'DUEL'; SFX.roundIn(); ambTension(0); }
+
+function trick(gh){
+  const opts = ['lunge','flicker','flash','shake','scream'];
+  const k = opts[Math.floor(rand()*Math.min(opts.length, gh.tricks+1))];
+  if(k==='flash'){ const f=$('flash'); f.style.transition='none'; f.style.opacity=.5; requestAnimationFrame(()=>{ f.style.transition='opacity .5s'; f.style.opacity=0; }); SFX.flash(); }
+  if(k==='shake'){ shake = 1; SFX.shake(); }
+  if(k==='lunge'){ lunge = 1; SFX.lunge(); }
+  if(k==='flicker'){ glitch = 1; SFX.flicker(); }
+  if(k==='scream'){ lunge = 1; shake = .7; SFX.scream(); }
+  vibe(k==='shake'?[40,40,80]:60);
+}
+
+function loop(now){
+  readEyes(now);
+  const gh = cur();
+  if(state === 'calib') calibTick(now);
+  $('eyebar').style.width = (Math.min(openness,1.2)/1.2*100) + '%';
+
+  if(state === 'countdown'){
+    elapsed = (now - t0)/1000;
+    const n = Math.ceil(3 - elapsed);
+    if(n !== lastBeep && n >= 1){ lastBeep = n; SFX.tick(n); vibe(20); }
+    const open = (det.rec || []).filter(r => r.bl < .3);
+    if(elapsed > 3 && open.length > 8){
+      SFX.go();
+      det.baseL = median(open.map(r => r.eL)); det.baseR = median(open.map(r => r.eR));
+      det.rec = null; det.below = 0; det.fired = false;
+      det.onBlink = () => { if(state === 'stare' && elapsed > .25) lose(cur()); };
+      state = 'stare'; t0 = now;
+    }
+  } else if(state === 'stare'){
+    if(!faceSeen) t0 += 16.7; // pause if face lost
+    elapsed = (now - t0)/1000;
+    const tp = Math.min(elapsed/(isFinite(gh.goal) ? gh.goal : 60), 1); heartbeat(tp); if(now - lastAmb > 250){ lastAmb = now; ambTension(tp); }
+    if(gh.tricks && elapsed > nextTrick){ trick(gh); nextTrick = elapsed + (mode==='daily' ? Math.max(1, 3.5 - elapsed/20) : Math.max(1.2, 4 - gh.tricks*0.6)) + rand()*2; }
+    if(elapsed >= gh.goal){ state = 'win'; t0 = now; SFX.win(); ambTension(0, true); vibe([30,60,30]); }
+  } else if(state === 'win'){
+    fade = Math.min(1, (now - t0)/1400);
+    if(now - t0 > 2000){
+      round++; if(round > best){ best = round; localStorage.setItem('staredown-best', best); $('best').textContent='BEST '+best; }
+      state = 'rest'; t0 = now; SFX.rest(); ambTension(0, true);
+      const nx = ghostFor(round);
+      $('restNext').textContent = `Next: ${nx.name}. Hold for ${nx.goal}s`;
+      $('rest').classList.remove('hidden');
+    }
+  } else if(state === 'rest'){
+    const left = REST_S - (now - t0)/1000;
+    if(mode !== 'duel') $('ready').textContent = `I'm ready (${Math.max(0,Math.ceil(left))})`;
+    if(mode !== 'duel' && left <= 0) endRest();
+  }
+
+  $('time').textContent = state==='stare' ? (isFinite(gh.goal) ? `${elapsed.toFixed(1)} / ${gh.goal}s` : `${elapsed.toFixed(1)}s`) : '';
+  draw(now, gh);
+  shake *= 0.9; lunge *= 0.94; glitch *= 0.9;
+  requestAnimationFrame(loop);
+}
+
+function showOver(title, good, text, againLabel, stat=''){
+  $('overStat').textContent = stat;
+  $('overTitle').textContent = title;
+  $('overTitle').style.color = good ? '#9ff0c0' : '#ff8a95';
+  $('overText').textContent = text;
+  $('again').textContent = againLabel;
+  $('dailyBox').classList.toggle('hidden', mode !== 'daily');
+  $('over').classList.remove('hidden');
+}
+function lose(gh){
+  state = 'over'; lunge = 1.4; shake = 1;
+  SFX.lose(); ambTension(0, true); vibe(300);
+  const held = elapsed;
+  if(mode === 'duel') wsSend({ t:'blink', at: held });
+  setTimeout(()=>{
+    if(mode === 'solo') showOver('YOU BLINKED', false, `${gh.name} caught you after ${held.toFixed(1)}s. You beat ${round} monster${round===1?'':'s'}.`, 'Try again', `${round} / 5`);
+    if(mode === 'duel') showOver('YOU BLINKED', false, 'Your opponent wins this one.', 'Rematch', held.toFixed(1)+'s');
+    if(mode === 'daily'){
+      lastDaily = held;
+      const pb = +localStorage.getItem('staredown-daily-'+daily.date) || 0;
+      if(held > pb) localStorage.setItem('staredown-daily-'+daily.date, held);
+      showOver(held > pb ? 'NEW BEST!' : 'YOU BLINKED', held > pb, `Your best today: ${Math.max(pb,held).toFixed(1)}s`, 'Try again', held.toFixed(1)+'s');
+      $('submitRow').classList.remove('hidden'); $('submit').disabled = false; $('submit').textContent = 'Post';
+      $('pname').value = localStorage.getItem('staredown-name') || '';
+      renderBoard(daily.top || []);
+    }
+  }, 700);
+}
+
+// ---------- Eye check (calibration) + blink test ----------
+const PHASES = [
+  { k:'open',   title:'Eyes open',  text:'Look at the screen with your eyes relaxed and open.', ms:2500 },
+  { k:'squint', title:'Squint',     text:"Squint a little, like in bright sun. Don't close them.", ms:3000 },
+  { k:'blink',  title:'Blink',      text:'Now blink normally, 3 or 4 times.', ms:4500 },
+];
+let calPhase = -1, calT0 = 0, calData = {}, calAfter = null, testCount = 0;
+const calShow = (id, on) => $(id).classList.toggle('hidden', !on);
+function runCalibration(after){
+  calAfter = after ?? calAfter; hideAll(); state = 'calib'; calPhase = -1; det.onBlink = null; det.rec = null;
+  $('calibScr').classList.remove('hidden'); $('cam').classList.remove('hidden');
+  $('calStep').textContent = 'EYE CHECK'; $('calTitle').textContent = "Let's learn your eyes";
+  $('calText').textContent = '10 seconds so blinks always get caught and squints never do. Hold the phone at face height in good light.';
+  $('calInfo').textContent = '';
+  calShow('calStart', true); calShow('calBtns', false); calShow('calMeterWrap', false); calShow('calProgWrap', false); calShow('calCountWrap', false);
+}
+function calStartPhase(i){
+  calPhase = i; calT0 = performance.now(); det.rec = [];
+  const ph = PHASES[i];
+  $('calStep').textContent = `STEP ${i+1} OF 3`; $('calTitle').textContent = ph.title; $('calText').textContent = ph.text;
+  calShow('calStart', false); calShow('calProgWrap', true); calShow('calMeterWrap', false); calShow('calCountWrap', false); calShow('calBtns', false);
+  SFX.tick(3 - i);
+}
+function calFail(msg){ runCalibration(); $('calInfo').textContent = msg; $('calStart').textContent = 'Try again'; }
+function calFinish(){
+  const open = calData.open.filter(r => r.bl < .35);
+  if(open.length < 10 || calData.blink.length < 10) return calFail("Couldn't see your face clearly. Try better light.");
+  const bL = median(open.map(r => r.eL)), bR = median(open.map(r => r.eR));
+  const oOf = r => (r.eL/bL + r.eR/bR) / 2;
+  const squint = pct(calData.squint.map(oOf), .3);
+  const blinkOs = calData.blink.map(oOf), closed = pct(blinkOs, .05);
+  let dips = 0, was = false; for(const o of blinkOs){ const d = o < closed + (1-closed)*.5; if(d && !was) dips++; was = d; }
+  if(closed > .6 || dips < 1) return calFail("We didn't catch a blink. Blink fully and try again.");
+  let thr = closed + (1 - closed) * .42;                          // between closed and open…
+  if(squint - closed > .12) thr = Math.min(thr, closed + (squint - closed) * .5); // …and safely below your squint
+  thr = Math.min(.75, Math.max(.15, thr));
+  cal = { thr, closed:+closed.toFixed(3), squint:+squint.toFixed(3), at: Date.now() };
+  localStorage.setItem('staredown-cal', JSON.stringify(cal));
+  BLINK_RATIO = thrNow(); $('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%';
+  det.baseL = bL; det.baseR = bR; det.below = 0; det.fired = false; det.rec = null;
+  // blink test, using the exact same detector as the game
+  calPhase = 3; testCount = 0; $('calCount').textContent = '0';
+  $('calStep').textContent = 'TEST IT'; $('calTitle').textContent = 'Try to fool it';
+  $('calText').textContent = 'Blink and the counter goes up. Squint or look around and it should stay the same.';
+  $('calInfo').textContent = squint - closed > .12 ? '' : "Tip: your squint looked close to a blink. If squints count, tap Redo or pick Relaxed in Settings.";
+  calShow('calProgWrap', false); calShow('calMeterWrap', true); calShow('calCountWrap', true); calShow('calBtns', true);
+  SFX.win();
+  det.onBlink = () => { if(state === 'calib' && calPhase === 3){ testCount++; $('calCount').textContent = testCount; $('calMeter').classList.add('hit'); setTimeout(() => $('calMeter').classList.remove('hit'), 250); SFX.tick(1); vibe(25); } };
+}
+function calibTick(now){
+  if(calPhase < 0) return;
+  $('calFill').style.width = (Math.min(openness, 1.2)/1.2*100) + '%';
+  $('calThr').style.left = (BLINK_RATIO/1.2*100) + '%';
+  if(calPhase > 2) return;
+  if(!faceSeen){ calT0 += 16.7; $('calInfo').textContent = "Can't see your face"; } else $('calInfo').textContent = '';
+  const ph = PHASES[calPhase], f = (now - calT0) / ph.ms;
+  $('calProg').style.width = Math.min(100, f*100) + '%';
+  if(f >= 1){ calData[ph.k] = det.rec; det.rec = null; calPhase < 2 ? calStartPhase(calPhase + 1) : calFinish(); }
+}
+$('calStart').onclick = () => { $('calStart').textContent = 'Start eye check'; calStartPhase(0); };
+$('calRedo').onclick = () => { runCalibration(); calStartPhase(0); };
+$('calDone').onclick = () => {
+  det.onBlink = null; $('calibScr').classList.add('hidden'); $('cam').classList.add('hidden'); state = 'menu'; calPhase = -1;
+  if(calAfter){ const f = calAfter; calAfter = null; f(); } else { $('start').classList.remove('hidden'); updateStats(); }
+};
+$('openCalib').onclick = async () => {
+  try { audioInit(); if(!landmarker){ $('settings').classList.add('hidden'); $('start').classList.remove('hidden'); await init(); } }
+  catch(e){ setStatus('Could not start: ' + e.message); return; }
+  calAfter = null; runCalibration(null);
+};
+
+// ---------- Daily leaderboard ----------
+let lastDaily = 0;
+function renderBoard(top, me){
+  const lb = $('lb'); lb.innerHTML = '';
+  if(!top.length){ lb.innerHTML = '<li>No stares yet today. Be the first!</li>'; return; }
+  top.forEach((e,i) => {
+    const li = document.createElement('li'); if(e.name === me) li.className = 'me';
+    const a = document.createElement('span'); a.textContent = `${i+1}. ${e.name}`;
+    const b = document.createElement('span'); b.textContent = e.seconds.toFixed(1) + 's';
+    li.append(a,b); lb.append(li);
+  });
+}
+$('submit').onclick = async () => {
+  const name = $('pname').value.trim(); if(!name){ $('pname').focus(); return; }
+  localStorage.setItem('staredown-name', name);
+  const best = +localStorage.getItem('staredown-daily-'+daily.date) || lastDaily;
+  $('submit').disabled = true; $('submit').textContent = 'Posting…';
+  try {
+    const r = await (await fetch(API('score'), { method:'POST', headers:{ 'Content-Type':'application/json', ...HDRS }, body: JSON.stringify({ name, seconds: best }) })).json();
+    if(r.error) throw 0;
+    daily.top = r.top; renderBoard(r.top, name);
+    $('submit').textContent = `#${r.rank} of ${r.total}`;
+  } catch { $('submit').disabled = false; $('submit').textContent = 'Failed, tap to retry'; }
+};
+
+// ---------- Duel: pairing over WebSocket, video over WebRTC ----------
+let ws = null, pc = null, sigChain = Promise.resolve(), meReady = false, peerReady = false;
+const wsSend = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+function duelStatus(t){ $('duelStatus').textContent = t; }
+function openWS(){
+  return new Promise((res, rej) => {
+    ws = new WebSocket(SERVER ? SERVER.replace(/^http/, 'ws') + '/ws' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'ws');
+    ws.onopen = res; ws.onerror = () => rej(new Error('server unreachable'));
+    ws.onmessage = e => onMsg(JSON.parse(e.data));
+    ws.onclose = () => { if(mode === 'duel' && state !== 'menu'){ backToMenu(); setStatus('Lost connection to the duel.'); } };
+  });
+}
+$('shareCode').onclick = async () => {
+  const code = $('code').textContent, url = WEB_URL.replace(/\/$/, '') + '/?duel=' + code;
+  const text = `Stare down with me! First to blink loses. Code: ${code}`;
+  try { if(navigator.share) await navigator.share({ title:'Stare Down duel', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('shareCode').textContent = 'Link copied ✓'; } } catch {}
+};
+$('create').onclick = async () => { try { if(!ws) await openWS(); wsSend({t:'create'}); } catch(e){ duelStatus("Couldn't reach the server."); } };
+$('join').onclick = async () => {
+  const c = $('joinCode').value.trim().toUpperCase(); if(c.length !== 4) return duelStatus('Enter the 4-letter code');
+  try { if(!ws) await openWS(); wsSend({t:'join', code:c}); duelStatus('Joining…'); } catch(e){ duelStatus("Couldn't reach the server."); }
+};
+function startPeer(isHost){
+  pc = new RTCPeerConnection({ iceServers:[{ urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302'] }] });
+  video.srcObject.getTracks().forEach(tr => pc.addTrack(tr, video.srcObject));
+  pc.ontrack = e => { const pv = $('peer'); pv.srcObject = e.streams[0]; pv.play().catch(()=>{}); };
+  pc.onicecandidate = e => e.candidate && wsSend({ t:'signal', ice: e.candidate });
+  if(isHost) pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => wsSend({ t:'signal', sdp: pc.localDescription }));
+}
+async function onSignal(m){
+  if(!pc) startPeer(false);
+  if(m.sdp){
+    await pc.setRemoteDescription(m.sdp);
+    if(m.sdp.type === 'offer'){ await pc.setLocalDescription(await pc.createAnswer()); wsSend({ t:'signal', sdp: pc.localDescription }); }
+  } else if(m.ice){ try { await pc.addIceCandidate(m.ice); } catch {} }
+}
+function enterDuelRest(){
+  hideAll(); state = 'rest'; t0 = performance.now(); meReady = false;
+  $('restNext').textContent = 'Both tap ready to start the countdown';
+  $('ready').textContent = "I'm ready";
+  $('rest').classList.remove('hidden'); showHUD(true);
+}
+function maybeDuelStart(){ if(meReady && peerReady && state === 'rest'){ meReady = peerReady = false; $('rest').classList.add('hidden'); startRound(); } }
+function onMsg(m){
+  if(m.t === 'created'){ $('code').textContent = m.code; $('codeBox').classList.remove('hidden'); $('create').classList.add('hidden'); duelStatus('Waiting for your friend to join…'); }
+  if(m.t === 'error') duelStatus(m.msg);
+  if(m.t === 'joined'){ SFX.joined(); peerReady = false; enterDuelRest(); }
+  if(m.t === 'peer-joined'){ SFX.joined(); peerReady = false; startPeer(true); enterDuelRest(); }
+  if(m.t === 'signal') sigChain = sigChain.then(() => onSignal(m)).catch(()=>{});
+  if(m.t === 'ready'){ peerReady = true; maybeDuelStart(); }
+  if(m.t === 'blink' && state === 'stare'){
+    state = 'over'; SFX.win(); ambTension(0, true); vibe([30,60,30]);
+    showOver('YOU WIN!', true, `They blinked at ${(+m.at).toFixed(1)}s.`, 'Rematch', '🏆');
+  }
+  if(m.t === 'peer-left'){ backToMenu(); setStatus('Your opponent left the duel.'); }
+}
+
+// ---------- Drawing ----------
+const motes = Array.from({length:60}, () => ({ x:Math.random(), y:Math.random(), s:Math.random()*2+.5, v:Math.random()*.02+.005 }));
+
+function draw(now, gh){
+  const t = now/1000;
+  const prog = state==='stare' ? Math.min(elapsed/(isFinite(gh.goal) ? gh.goal : 60),1) : state==='win' ? 1 : 0;
+
+  // background fog
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0,0,W,H);
+  const bg = ctx.createRadialGradient(W/2,H*0.42,10,W/2,H*0.42,Math.max(W,H)*0.75);
+  bg.addColorStop(0,`hsla(${gh.hue},55%,${14+prog*6}%,1)`); bg.addColorStop(1,'#05040a');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+  for(const m of motes){
+    m.y -= m.v*0.016*3; if(m.y < 0){ m.y = 1; m.x = Math.random(); }
+    ctx.fillStyle = `hsla(${gh.hue},80%,80%,${.15+.2*Math.sin(t*2+m.x*9)})`;
+    ctx.beginPath(); ctx.arc(m.x*W + Math.sin(t+m.y*6)*10, m.y*H, m.s, 0, Math.PI*2); ctx.fill();
+  }
+
+  const size = Math.min(W, H*0.75)/420;
+  const cx = W/2 + (Math.random()-.5)*shake*28 + Math.sin(t*0.7)*8;
+  const cy = H*0.44 + Math.sin(t*1.3)*12 + (Math.random()-.5)*shake*28;
+  const sc = size * (1 + lunge*0.55 + prog*0.2);
+  const lid = state==='win' ? Math.min(1, fade*3) : 0;
+  let alpha = (state==='win' ? 1 - Math.max(0,(fade-.6)/.4) : 1) * (glitch > .1 && Math.random() < .5 ? .25 : 1);
+
+  const pv = $('peer');
+  if(mode === 'duel' && pv.readyState >= 2 && pv.videoWidth){
+    const k = Math.max(W/pv.videoWidth, H/pv.videoHeight);
+    const vw = pv.videoWidth*k, vh = pv.videoHeight*k;
+    ctx.save(); ctx.translate(W/2 + (Math.random()-.5)*shake*20, H/2); ctx.scale(-1,1);
+    ctx.drawImage(pv, -vw/2, -vh/2, vw, vh); ctx.restore();
+  } else {
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(sc,sc); ctx.globalAlpha = alpha;
+    drawMonster(t, gh, prog, lid);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  // vignette
+  const v = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);
+  v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,`rgba(0,0,0,${.6+prog*.3})`);
+  ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
+
+  // text
+  ctx.textAlign='center'; ctx.fillStyle='#e9f0ff';
+  const ty = H*0.86;
+  if(state==='countdown'){
+    ctx.font='800 26px system-ui'; ctx.fillText(gh.name.toUpperCase(), W/2, ty);
+    ctx.font='400 15px system-ui'; ctx.fillText(isFinite(gh.goal) ? `Don't blink for ${gh.goal}s` : mode==='duel' ? 'First to blink loses' : 'Stare as long as you can', W/2, ty+26);
+    // big countdown number
+    const left = 3 - elapsed, n = Math.max(1, Math.ceil(left)), f = left - Math.floor(left); // 1→0 within each second
+    const waiting = left <= 0; // still calibrating
+    ctx.save(); ctx.translate(W/2, H*0.44);
+    const s = waiting ? 1 : 0.7 + f*0.9;
+    ctx.scale(s, s); ctx.globalAlpha = waiting ? 0.6 : Math.min(1, f*2.2);
+    ctx.font = `900 ${Math.min(W,H)*0.42}px system-ui`; ctx.textBaseline='middle';
+    ctx.lineWidth = 10; ctx.strokeStyle = '#000'; ctx.strokeText(waiting ? '…' : n, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.shadowColor = '#ff5a6a'; ctx.shadowBlur = 40; ctx.fillText(waiting ? '…' : n, 0, 0);
+    ctx.restore(); ctx.textBaseline='alphabetic';
+    if(waiting){ ctx.font='600 15px system-ui'; ctx.fillStyle='#ffd166'; ctx.fillText('Look at the screen with eyes open', W/2, ty+48); }
+  }
+  if(state==='win'){ ctx.fillStyle='#9ff0c0'; ctx.font='800 24px system-ui'; ctx.fillText(`${gh.name} blinked! You win`, W/2, ty); }
+  if(state==='stare' && elapsed < 0.8){
+    ctx.save(); ctx.globalAlpha = 1 - elapsed/0.8; ctx.font=`900 ${Math.min(W,H)*0.18}px system-ui`; ctx.textBaseline='middle';
+    ctx.fillStyle='#ff5a6a'; ctx.shadowColor='#ff5a6a'; ctx.shadowBlur=30; ctx.fillText('STARE!', W/2, H*0.44); ctx.restore(); ctx.textBaseline='alphabetic';
+  }
+  if(state==='stare'){
+    if(!faceSeen){ ctx.fillStyle='#ffd166'; ctx.font='700 17px system-ui'; ctx.fillText("Can't see your face", W/2, ty); }
+    ctx.strokeStyle='#ffffff22'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(W/2,ty+36,16,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='#7fd3ff'; ctx.beginPath(); ctx.arc(W/2,ty+36,16,-Math.PI/2,-Math.PI/2+Math.PI*2*prog); ctx.stroke();
+  }
+}
+
+function rng(seed){ return () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }; }
+
+function eyeLayout(m){
+  switch(m.layout){
+    case 'cyclops': return [[0,-40,62]];
+    case 'pair':    return [[-52,-45,36],[52,-45,36]];
+    case 'spider':  return [[-38,-40,30],[38,-40,30],[-86,-78,18],[86,-78,18],[-20,-100,13],[20,-100,13]];
+    case 'king':    return [[0,-45,70],[-105,-60,16],[105,-60,16]];
+    case 'swarm':   return [[-50,-40,32],[50,-40,32],[0,-105,24],[-100,-95,17],[100,-95,17],[-130,-20,12],[130,-20,12],[0,-10,14]];
+  }
+}
+
+function drawEye(t, ex, ey, er, m, prog, lid, i){
+  const accent = m.eyeHue;
+  // socket shadow
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.beginPath(); ctx.ellipse(ex, ey+er*.08, er*1.18, er*1.08, 0, 0, Math.PI*2); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(ex, ey, er, er*.92, 0, 0, Math.PI*2); ctx.clip();
+  // sclera
+  const sg = ctx.createRadialGradient(ex-er*.25, ey-er*.3, er*.1, ex, ey, er);
+  sg.addColorStop(0,'#fffbe6'); sg.addColorStop(.7,'#e8dcb0'); sg.addColorStop(1,'#a8884c');
+  ctx.fillStyle = sg; ctx.fillRect(ex-er, ey-er, er*2, er*2);
+  // veins (grow with the stare)
+  const r = rng(i*97+13);
+  ctx.strokeStyle = `rgba(190,20,20,${.35+prog*.5})`; ctx.lineWidth = Math.max(1, er*.035);
+  for(let v=0; v<7; v++){
+    const a = r()*Math.PI*2; let x = ex+Math.cos(a)*er, y = ey+Math.sin(a)*er;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    for(let s=0;s<4;s++){ x += (ex-x)*.25 + (r()-.5)*er*.25; y += (ey-y)*.25 + (r()-.5)*er*.25; ctx.lineTo(x,y); }
+    ctx.stroke();
+  }
+  // iris, looking at you with a little twitch
+  const lx = Math.sin(t*.9+i)*er*.06 + (Math.sin(t*7+i*3)>0.97 ? er*.12 : 0), ly = Math.cos(t*.7+i)*er*.04;
+  const ix = ex+lx, iy = ey+ly, ir = er*.58;
+  ctx.shadowColor = `hsl(${accent},100%,55%)`; ctx.shadowBlur = 18+prog*25;
+  const ig = ctx.createRadialGradient(ix, iy, ir*.15, ix, iy, ir);
+  ig.addColorStop(0,`hsl(${accent},100%,${70+prog*15}%)`); ig.addColorStop(.6,`hsl(${accent},90%,42%)`); ig.addColorStop(1,`hsl(${accent},80%,14%)`);
+  ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(ix, iy, ir, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // iris streaks
+  ctx.strokeStyle = `hsla(${accent},100%,85%,.35)`; ctx.lineWidth = 1;
+  for(let s=0;s<16;s++){ const a = s/16*Math.PI*2; ctx.beginPath(); ctx.moveTo(ix+Math.cos(a)*ir*.3, iy+Math.sin(a)*ir*.3); ctx.lineTo(ix+Math.cos(a)*ir*.9, iy+Math.sin(a)*ir*.9); ctx.stroke(); }
+  // slit pupil that narrows as you hold the stare
+  ctx.fillStyle = '#000';
+  const pw = ir*(m.slit ? (.32 - prog*.2) : (.45 - prog*.15)), ph = ir*(m.slit ? .85 : .45 - prog*.15);
+  ctx.beginPath(); ctx.ellipse(ix, iy, Math.max(1.5,pw), ph, 0, 0, Math.PI*2); ctx.fill();
+  // wet highlight
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(ex-er*.32, ey-er*.38, er*.16, er*.1, -.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.4)';  ctx.beginPath(); ctx.arc(ex+er*.3, ey+er*.3, er*.06, 0, Math.PI*2); ctx.fill();
+  // eyelids: an angry droop, plus a full close when it loses
+  const upper = .12 + lid*.9, lower = .06 + lid*.1;
+  ctx.fillStyle = `hsl(${m.hue},${m.sat}%,${m.light-6}%)`;
+  ctx.beginPath(); ctx.moveTo(ex-er*1.2, ey-er*1.2); ctx.lineTo(ex+er*1.2, ey-er*1.2);
+  const tilt = (ex < 0 ? 1 : ex > 0 ? -1 : 0) * er*.25;
+  ctx.lineTo(ex+er*1.2, ey-er + upper*er*2 + tilt); ctx.quadraticCurveTo(ex, ey-er + upper*er*2.2, ex-er*1.2, ey-er + upper*er*2 - tilt); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ex-er*1.2, ey+er*1.2); ctx.lineTo(ex+er*1.2, ey+er*1.2);
+  ctx.lineTo(ex+er*1.2, ey+er - lower*er*2); ctx.quadraticCurveTo(ex, ey+er - lower*er*2.4, ex-er*1.2, ey+er - lower*er*2); ctx.fill();
+  ctx.restore();
+  // lid rim
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = er*.08;
+  ctx.beginPath(); ctx.ellipse(ex, ey, er, er*.92, 0, 0, Math.PI*2); ctx.stroke();
+}
+
+function drawMonster(t, m, prog, lid){
+  const r = rng(m.seed);
+  const skin = `hsl(${m.hue},${m.sat}%,${m.light}%)`;
+  const breathe = Math.sin(t*1.6)*5;
+
+  // back tentacles
+  if(m.tentacles){
+    for(let k=0;k<m.tentacles;k++){
+      const a = Math.PI*(.15 + .7*k/(m.tentacles-1)) ; const side = Math.cos(a);
+      ctx.strokeStyle = `hsl(${m.hue},${m.sat+10}%,${m.light+8}%)`; ctx.lineCap='round';
+      for(let w=3; w>=0; w--){
+        ctx.lineWidth = 8 + w*7;
+        ctx.beginPath(); ctx.moveTo(side*100, 60);
+        const sx = Math.sin(t*2+k)*40;
+        ctx.bezierCurveTo(side*200+sx, 120+Math.sin(a)*80, side*240-sx, 220, side*(180+k*15)+sx, 280+Math.sin(t*1.5+k)*20);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // horns
+  if(m.horns){
+    for(const side of [-1,1]){
+      for(let h=0; h<m.horns; h++){
+        const bx = side*(70+h*35), by = -125+h*20, len = 110 - h*30;
+        const hg = ctx.createLinearGradient(bx, by, bx+side*len*.7, by-len);
+        hg.addColorStop(0,'#3a2c22'); hg.addColorStop(.6,'#b8a58a'); hg.addColorStop(1,'#f2e8d4');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.moveTo(bx-side*22, by+10);
+        ctx.quadraticCurveTo(bx+side*len*.9, by-len*.2, bx+side*len*.55, by-len);
+        ctx.quadraticCurveTo(bx+side*len*.4, by-len*.35, bx+side*22, by+14); ctx.fill();
+        ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=2;
+        for(let g=1; g<5; g++){ const f=g/5; ctx.beginPath(); ctx.moveTo(bx+side*(len*.55*f)-10, by-len*f*.8+6); ctx.lineTo(bx+side*(len*.55*f)+10, by-len*f*.8); ctx.stroke(); }
+      }
+    }
+  }
+
+  // head: lumpy, with spikes on scarier monsters
+  ctx.shadowColor = `hsla(${m.eyeHue},100%,50%,${.3+prog*.4})`; ctx.shadowBlur = 50;
+  const head = new Path2D(); const pts = 48;
+  for(let i=0;i<=pts;i++){
+    const a = i/pts*Math.PI*2;
+    let rad = 160 + breathe + Math.sin(a*3+m.seed)*10 + Math.sin(a*7+t*1.2)*3;
+    if(m.spikes && i%4===0 && Math.sin(a) < .3) rad += m.spikes;
+    const x = Math.cos(a)*rad*m.wide, y = Math.sin(a)*rad*(Math.sin(a)>0 ? 1.05 : 1);
+    i ? head.lineTo(x,y) : head.moveTo(x,y);
+  }
+  head.closePath();
+  const hg = ctx.createRadialGradient(-40,-70,20, 0,0,200);
+  hg.addColorStop(0,`hsl(${m.hue},${m.sat}%,${m.light+14}%)`); hg.addColorStop(.6,skin); hg.addColorStop(1,`hsl(${m.hue},${m.sat}%,${m.light-14}%)`);
+  ctx.fillStyle = hg; ctx.fill(head); ctx.shadowBlur = 0;
+
+  ctx.save(); ctx.clip(head);
+  // skin spots and warts
+  for(let i=0;i<26;i++){
+    const x = (r()-.5)*320*m.wide, y = (r()-.5)*320, s = 4+r()*14;
+    ctx.fillStyle = `hsla(${m.hue},${m.sat}%,${m.light-12}%,.6)`;
+    ctx.beginPath(); ctx.ellipse(x,y,s,s*.8,r()*3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = `hsla(${m.hue},${m.sat}%,${m.light+10}%,.35)`;
+    ctx.beginPath(); ctx.arc(x-s*.25,y-s*.25,s*.3,0,Math.PI*2); ctx.fill();
+  }
+  // brow ridge shadow
+  const bg = ctx.createLinearGradient(0,-150,0,-20);
+  bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(.6,'rgba(0,0,0,.35)'); bg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = bg; ctx.fillRect(-250,-150,500,130);
+  // cheek rim light
+  ctx.strokeStyle = `hsla(${m.eyeHue},100%,70%,.25)`; ctx.lineWidth = 10; ctx.stroke(head);
+  ctx.restore();
+
+  // eyes
+  eyeLayout(m).forEach(([ex,ey,er], i) => drawEye(t, ex, ey, er*(1+prog*.12+lunge*.1), m, prog, lid, i));
+
+  // nostrils
+  ctx.fillStyle = 'rgba(0,0,0,.7)';
+  for(const s of [-1,1]){ ctx.beginPath(); ctx.ellipse(s*14, 20, 5, 9, s*.4, 0, Math.PI*2); ctx.fill(); }
+
+  // mouth with teeth
+  const open = 16 + lunge*60 + prog*14 + Math.sin(t*2)*3;
+  const mw = m.mouthW;
+  ctx.fillStyle = '#1a0306';
+  ctx.beginPath(); ctx.moveTo(-mw, 62);
+  ctx.quadraticCurveTo(0, 48, mw, 62);
+  ctx.quadraticCurveTo(mw*.6, 62+open*1.6, 0, 66+open*1.8);
+  ctx.quadraticCurveTo(-mw*.6, 62+open*1.6, -mw, 62); ctx.fill();
+  // gums / tongue
+  ctx.fillStyle = '#7a1424'; ctx.beginPath(); ctx.ellipse(0, 62+open*1.4, mw*.35, open*.35, 0, 0, Math.PI*2); ctx.fill();
+  // teeth
+  const tc = m.teeth;
+  for(let i=0;i<tc;i++){
+    const f = (i+.5)/tc, x = -mw + f*mw*2, yTop = 62 - Math.sin(f*Math.PI)*12;
+    const big = m.fangs && (i===1 || i===tc-2);
+    const len = (big ? 34 : 14) + r()*6;
+    const tg = ctx.createLinearGradient(x, yTop, x, yTop+len);
+    tg.addColorStop(0,'#fff8e0'); tg.addColorStop(1,'#c9b27a');
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.moveTo(x-mw/tc*.9, yTop); ctx.lineTo(x+mw/tc*.9, yTop); ctx.lineTo(x, yTop+len); ctx.fill();
+    // bottom teeth
+    if(i%2===0){ const yb = 66+open*1.6 - Math.sin(f*Math.PI)*8; ctx.beginPath(); ctx.moveTo(x-mw/tc*.8, yb); ctx.lineTo(x+mw/tc*.8, yb); ctx.lineTo(x, yb-12-r()*5); ctx.fill(); }
+  }
+  // drool
+  ctx.strokeStyle = 'rgba(200,240,220,.55)'; ctx.lineWidth = 3;
+  const dx = mw*.45, drop = 30 + ((t*20)%50);
+  ctx.beginPath(); ctx.moveTo(dx, 66+open); ctx.quadraticCurveTo(dx+4, 66+open+drop*.5, dx, 66+open+drop); ctx.stroke();
+  ctx.fillStyle = 'rgba(200,240,220,.6)'; ctx.beginPath(); ctx.arc(dx, 66+open+drop, 4, 0, Math.PI*2); ctx.fill();
+}
+
+document.addEventListener('pointerdown', e => { if(e.target.closest('button')) SFX.click(); });
+if(!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

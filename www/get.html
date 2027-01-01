@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07070d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<title>Get Stare Down</title>
+<style>
+  :root{ --bg:#07070d; --surface:rgba(255,255,255,.06); --surface2:rgba(255,255,255,.1); --line:rgba(255,255,255,.12);
+    --text:#eef1ff; --muted:#9aa3c7; --accent:#ff4d6d; --good:#5ee6a0; --warn:#ffd166;
+    --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:radial-gradient(120% 60% at 50% 0%,#1d1530 0%,var(--bg) 60%) fixed;color:var(--text);font-family:var(--font);
+    padding:calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:22px}
+  .hero{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+  .hero img{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 40px -8px #ff4d6d88}
+  .hero h1{font-size:34px;font-weight:900;letter-spacing:.03em}
+  .hero p{color:var(--muted);max-width:340px;line-height:1.5}
+  .wrap{width:min(440px,100%);display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:16px}
+  .card.mine{border-color:#ff4d6d88;box-shadow:0 0 0 1px #ff4d6d44,0 20px 50px -20px #ff4d6d66}
+  .head{display:flex;align-items:center;gap:12px}
+  .head .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:var(--surface2)}
+  .head b{display:block;font-size:19px}
+  .head small{color:var(--muted);font-size:13px}
+  .tag{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--good);background:#5ee6a01a;padding:5px 9px;border-radius:999px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:800;font-size:18px;padding:16px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;border:0;box-shadow:0 8px 30px -8px #ff4d6d99}
+  .btn.secondary{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--line)}
+  .btn.off{opacity:.5;pointer-events:none}
+  ol{list-style:none;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+  ol li{display:flex;gap:12px;align-items:flex-start;line-height:1.45;font-size:15px;counter-increment:s}
+  ol li::before{content:counter(s);width:28px;height:28px;flex:none;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-weight:900;font-size:14px}
+  ol li span{color:var(--muted)}
+  .key{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:1px 7px;font-weight:700;color:var(--text);white-space:nowrap}
+  .note{font-size:12px;color:var(--muted);line-height:1.5}
+  .qr{display:flex;gap:16px;align-items:center}
+  .qr img{width:120px;height:120px;border-radius:14px;background:#fff;padding:6px;flex:none}
+  .hide{display:none!important}
+  footer{color:var(--muted);font-size:12px;text-align:center;max-width:360px;line-height:1.5}
+</style>
+</head>
+<body>
+  <div class="hero">
+    <img src="icon-512.png" alt="">
+    <h1>Stare Down</h1>
+    <p>The don't-blink game. Beat monsters, top the daily leaderboard, and duel your friends.</p>
+  </div>
+
+  <div class="wrap" id="cards">
+    <div class="card" id="android">
+      <div class="head"><span class="ic">🤖</span><div><b>Android</b><small>The real app. Free, no Play Store</small></div><span class="tag hide" id="tagA">YOUR PHONE</span></div>
+      <a class="btn off" id="apkBtn" href="#">Preparing download…</a>
+      <ol>
+        <li><div>Tap <b>Download</b>, then open <b>StareDown.apk</b> from your notifications or Downloads.</div></li>
+        <li><div>If asked, tap <span class="key">Settings</span> → turn on <b>Allow from this source</b> → go back.<br><span>Android asks this once for apps from outside the Play Store.</span></div></li>
+        <li><div>Tap <span class="key">Install</span>, then <span class="key">Open</span>. It's on your home screen now.</div></li>
+      </ol>
+      <p class="note">If Play Protect shows a warning, tap <b>More details → Install anyway</b>. It appears for any app that isn't from the Play Store.</p>
+    </div>
+
+    <div class="card" id="iphone">
+      <div class="head"><span class="ic">📱</span><div><b>iPhone</b><small>Add it to your home screen. Free, 10 seconds</small></div><span class="tag hide" id="tagI">YOUR PHONE</span></div>
+      <ol>
+        <li><div>Open this page in <b>Safari</b>.<br><span>Other browsers can't add it on iPhone.</span></div></li>
+        <li><div>Tap the Share button <span class="key">⬆︎ Share</span> at the bottom of the screen.</div></li>
+        <li><div>Scroll down and tap <span class="key">＋ Add to Home Screen</span>, then <b>Add</b>.</div></li>
+        <li><div>Open <b>Stare Down</b> from your home screen. It runs full-screen like an app.</div></li>
+      </ol>
+      <a class="btn secondary" href="./">Or play right now in the browser</a>
+      <p class="note">Apple only lets App Store apps be installed as downloads, so this is the free way on iPhone.</p>
+    </div>
+
+    <div class="card hide" id="desktop">
+      <div class="head"><span class="ic">💻</span><div><b>On a computer?</b><small>Scan with your phone's camera</small></div></div>
+      <div class="qr"><img src="api/qr.svg" alt="QR code for this page"><p class="note">Point your phone camera at the code to open this page on your phone, then follow the steps for your phone.</p></div>
+    </div>
+  </div>
+
+  <footer>Your eyes are tracked on your phone. Video is only shared in Duel, straight to your friend.</footer>
+
+<script>
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  const cards = document.getElementById('cards');
+  if (isIOS) { cards.prepend(document.getElementById('iphone')); document.getElementById('iphone').classList.add('mine'); document.getElementById('tagI').classList.remove('hide'); }
+  else if (isAndroid) { document.getElementById('android').classList.add('mine'); document.getElementById('tagA').classList.remove('hide'); }
+  else { const d = document.getElementById('desktop'); d.classList.remove('hide'); cards.prepend(d); }
+
+  fetch('api/apps').then(r => r.json()).then(a => {
+    const b = document.getElementById('apkBtn');
+    if (a.android) { b.href = a.android; b.textContent = '⬇︎ Download for Android'; b.classList.remove('off'); b.setAttribute('download', 'StareDown.apk'); }
+    else b.textContent = 'Android app coming soon';
+  }).catch(() => { document.getElementById('apkBtn').textContent = 'Download unavailable right now'; });
+</script>
+</body>
+</html>
