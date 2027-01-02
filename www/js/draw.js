@@ -48,8 +48,8 @@ function draw(now, gh){
   ctx.textAlign='center'; ctx.fillStyle='#e9f0ff';
   const ty = H*0.86;
   if(state==='countdown'){
-    ctx.font='800 26px system-ui'; ctx.fillText(gh.name.toUpperCase(), W/2, ty);
-    ctx.font='400 15px system-ui'; ctx.fillText(isFinite(gh.goal) ? `Don't blink for ${gh.goal}s` : mode==='duel' ? 'First to blink loses' : 'Stare as long as you can', W/2, ty+26);
+    ctx.font='800 26px system-ui'; if(gh.boss) ctx.fillStyle = '#ffd166'; ctx.fillText((gh.boss ? '👑 ' : '') + gh.name.toUpperCase(), W/2, ty); ctx.fillStyle = '#e9f0ff';
+    ctx.font='400 15px system-ui'; ctx.fillText(isFinite(gh.goal) ? `Don't blink for ${fmtTime(gh.goal)}` : mode==='duel' ? 'First to blink loses' : gh.endless && record ? `Beat your record: ${record.toFixed(1)}s` : 'Stare as long as you can', W/2, ty+26);
     // big countdown number
     const left = 3 - elapsed, n = Math.max(1, Math.ceil(left)), f = left - Math.floor(left); // 1→0 within each second
     const waiting = left <= 0; // still calibrating
@@ -62,7 +62,14 @@ function draw(now, gh){
     ctx.restore(); ctx.textBaseline='alphabetic';
     if(waiting){ ctx.font='600 15px system-ui'; ctx.fillStyle='#ffd166'; ctx.fillText('Look at the screen with eyes open', W/2, ty+48); }
   }
-  if(state==='win'){ ctx.fillStyle='#9ff0c0'; ctx.font='800 24px system-ui'; ctx.fillText(`${gh.name} blinked! You win`, W/2, ty); }
+  if(state==='win'){ ctx.fillStyle = gh.boss ? '#ffd166' : '#9ff0c0'; ctx.font='800 24px system-ui'; ctx.fillText(gh.boss ? '👑 You beat the Boss!' : `${gh.name} blinked! You win`, W/2, ty);
+    if(gh.boss){ ctx.font='600 16px system-ui'; ctx.fillStyle='#e9f0ff'; ctx.fillText('Now: beat your own record', W/2, ty+26); } }
+  if(recordFlash > .05){ // NEW RECORD burst (endless round)
+    ctx.save(); ctx.globalAlpha = Math.min(1, recordFlash*1.5); ctx.textBaseline='middle';
+    const sz = Math.min(W,H)*(0.12 + (1-recordFlash)*0.03);
+    ctx.font=`900 ${sz}px system-ui`; ctx.fillStyle='#5ee6a0'; ctx.shadowColor='#5ee6a0'; ctx.shadowBlur=30;
+    ctx.fillText('NEW RECORD!', W/2, H*0.2); ctx.restore(); ctx.textBaseline='alphabetic';
+  }
   if(state==='stare' && elapsed < 0.8){
     ctx.save(); ctx.globalAlpha = 1 - elapsed/0.8; ctx.font=`900 ${Math.min(W,H)*0.18}px system-ui`; ctx.textBaseline='middle';
     ctx.fillStyle='#ff5a6a'; ctx.shadowColor='#ff5a6a'; ctx.shadowBlur=30; ctx.fillText('STARE!', W/2, H*0.44); ctx.restore(); ctx.textBaseline='alphabetic';

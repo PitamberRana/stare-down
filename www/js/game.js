@@ -5,8 +5,12 @@
 // ---------- Game ----------
 let state = 'menu', round = 0, t0 = 0, elapsed = 0, nextTrick = 0;
 let shake = 0, lunge = 0, fade = 0, glitch = 0;
-let best = +localStorage.getItem('staredown-best') || 0;
-$('best').textContent = 'BEST ' + best;
+let best = +localStorage.getItem('staredown-best') || 0;            // most levels beaten in Solo
+let record = +localStorage.getItem('staredown-record') || 0;        // longest single stare in Solo (seconds)
+let recordBroken = false, recordFlash = 0;
+const saveRecord = s => { if(s > record){ record = +s.toFixed(1); localStorage.setItem('staredown-record', record); } };
+const pillText = gh => mode !== 'solo' ? '' : gh.endless ? `RECORD ${record ? record.toFixed(1)+'s' : '–'}` : `BEST ${Math.min(best, LEVELS)}/${LEVELS}`;
+$('best').textContent = `BEST ${Math.min(best, LEVELS)}/${LEVELS}`;
 $('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%';
 
 let mode = 'solo', daily = null, dailyRng = Math.random;
@@ -18,7 +22,7 @@ function setStatus(t){ const el = $('status'); el.textContent = t; if(t.endsWith
 function showHUD(on){ ['hud','eye','cam'].forEach(id => $(id).classList.toggle('hidden', !on)); if(!on) $('time').textContent = ''; }
 const todayKey = () => 'staredown-daily-' + new Date().toISOString().slice(0,10);
 function updateStats(){
-  $('statBest').textContent = best ? `${best} monster${best===1?'':'s'}` : '0';
+  $('statBest').textContent = best >= LEVELS ? `👑 ${record ? fmtTime(record) : 'Boss'}` : `${best} / ${LEVELS}`;
   const d = +localStorage.getItem(todayKey()); $('statDaily').textContent = d ? d.toFixed(1) + 's' : '–';
 }
 updateStats();
@@ -46,7 +50,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => {
     try { daily = await (await fetch(API('daily'), { headers: HDRS })).json(); }
     catch { setStatus("Couldn't reach the leaderboard server."); return; }
     const base = GHOSTS[daily.seed % GHOSTS.length];
-    daily.mon = { ...base, name: base.name + ' (Daily)', goal: Infinity, tricks: 4 };
+    daily.mon = { ...base, name: base.name + ' (Daily)', goal: Infinity, tricks: 4, boss: false };
     setStatus('');
   }
   hideAll();
@@ -76,7 +80,10 @@ function endRest(){
   $('rest').classList.add('hidden'); startRound();
 }
 $('ready').onclick = endRest;
-function startRound(){ lastBeep = -1; state = 'countdown'; t0 = performance.now(); det.rec = []; det.onBlink = null; nextTrick = 2.5; fade = 0; if(mode==='daily') dailyRng = rng(daily.seed); $('round').textContent = mode==='solo' ? 'ROUND ' + (round+1) : mode==='daily' ? 'DAILY ' + daily.date.slice(5) : 'DUEL'; SFX.roundIn(); ambTension(0); }
+function startRound(){ lastBeep = -1; state = 'countdown'; t0 = performance.now(); det.rec = []; det.onBlink = null; nextTrick = 2.5; fade = 0; if(mode==='daily') dailyRng = rng(daily.seed); const g0 = cur(); recordBroken = false;
+  $('round').textContent = mode==='solo' ? (g0.boss ? '👑 BOSS' : g0.endless ? '♾️ RECORD RUN' : `LEVEL ${round+1}/${LEVELS}`) : mode==='daily' ? 'DAILY ' + daily.date.slice(5) : 'DUEL';
+  $('best').textContent = mode === 'solo' ? pillText(g0) : $('best').textContent;
+  SFX.roundIn(); ambTension(0); }
 
 function trick(gh){
   const opts = ['lunge','flicker','flash','shake','scream'];
@@ -110,16 +117,21 @@ function loop(now){
   } else if(state === 'stare'){
     if(!faceSeen) t0 += 16.7; // pause if face lost
     elapsed = (now - t0)/1000;
-    const tp = Math.min(elapsed/(isFinite(gh.goal) ? gh.goal : 60), 1); heartbeat(tp); if(now - lastAmb > 250){ lastAmb = now; ambTension(tp); }
+    const tp = Math.min(elapsed/(isFinite(gh.goal) ? gh.goal : gh.endless ? Math.max(record, 60) : 60), 1); heartbeat(tp); if(now - lastAmb > 250){ lastAmb = now; ambTension(tp); }
     if(gh.tricks && elapsed > nextTrick){ trick(gh); nextTrick = elapsed + (mode==='daily' ? Math.max(1, 3.5 - elapsed/20) : Math.max(1.2, 4 - gh.tricks*0.6)) + rand()*2; }
-    if(elapsed >= gh.goal){ state = 'win'; t0 = now; SFX.win(); ambTension(0, true); vibe([30,60,30]); }
+    if(gh.endless && record > 0 && !recordBroken && elapsed > record){ // passed your record: celebrate, keep going
+      recordBroken = true; recordFlash = 1; SFX.win(); vibe([40,40,40,40,120]);
+    }
+    if(elapsed >= gh.goal){ state = 'win'; t0 = now; saveRecord(gh.goal); SFX.win(); if(gh.boss) setTimeout(() => SFX.win(), 450); ambTension(0, true); vibe(gh.boss ? [60,60,60,60,200] : [30,60,30]); }
   } else if(state === 'win'){
     fade = Math.min(1, (now - t0)/1400);
-    if(now - t0 > 2000){
-      round++; if(round > best){ best = round; localStorage.setItem('staredown-best', best); $('best').textContent='BEST '+best; }
+    if(now - t0 > (gh.boss ? 3500 : 2000)){
+      round++; if(round > best){ best = round; localStorage.setItem('staredown-best', best); } $('best').textContent = pillText(ghostFor(round));
       state = 'rest'; t0 = now; SFX.rest(); ambTension(0, true);
       const nx = ghostFor(round);
-      $('restNext').textContent = `Next: ${nx.name}. Hold for ${nx.goal}s`;
+      $('restNext').textContent = nx.endless
+        ? (record ? `Endless round: beat your record of ${fmtTime(record)}` : 'Endless round: stare as long as you can')
+        : `Next: ${nx.boss ? '👑 the Boss, ' : ''}${nx.name}. Hold for ${fmtTime(nx.goal)}` + (nx.goal >= 60 ? '. If your eyes sting, just blink.' : '');
       $('rest').classList.remove('hidden');
     }
   } else if(state === 'rest'){
@@ -129,6 +141,7 @@ function loop(now){
   }
 
   $('time').textContent = state==='stare' ? (isFinite(gh.goal) ? `${elapsed.toFixed(1)} / ${gh.goal}s` : `${elapsed.toFixed(1)}s`) : '';
+  recordFlash *= 0.985;
   draw(now, gh);
   shake *= 0.9; lunge *= 0.94; glitch *= 0.9;
   requestAnimationFrame(loop);
@@ -149,7 +162,12 @@ function lose(gh){
   const held = elapsed;
   if(mode === 'duel') wsSend({ t:'blink', at: held });
   setTimeout(()=>{
-    if(mode === 'solo') showOver('YOU BLINKED', false, `${gh.name} caught you after ${held.toFixed(1)}s. You beat ${round} monster${round===1?'':'s'}.`, 'Try again', `${round} / 5`);
+    if(mode === 'solo'){
+      const prev = record; saveRecord(held);
+      if(gh.endless) showOver(held > prev ? 'NEW RECORD!' : 'YOU BLINKED', held > prev,
+        held > prev ? `Old record: ${prev ? prev.toFixed(1)+'s' : 'none'}. Come back and beat it again!` : `Your record: ${prev.toFixed(1)}s. So close, try again!`, 'Try again', held.toFixed(1)+'s');
+      else showOver('YOU BLINKED', false, `${gh.name} caught you after ${held.toFixed(1)}s. You beat ${round} of ${LEVELS} monsters.` + (record ? ` Longest stare: ${record.toFixed(1)}s.` : ''), 'Try again', `${round} / ${LEVELS}`);
+    }
     if(mode === 'duel') showOver('YOU BLINKED', false, 'Your opponent wins this one.', 'Rematch', held.toFixed(1)+'s');
     if(mode === 'daily'){
       lastDaily = held;

@@ -126,6 +126,8 @@
   .calmeter.hit i{background:var(--good)}
   .callabels{display:flex;justify-content:space-between;width:100%;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em;margin-top:-6px}
   #calCount{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+  #igArrow{position:fixed;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);font-size:46px;color:var(--warn);text-shadow:0 0 20px #ffd166;animation:bob 1s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,12px)}}
   .steps{display:flex;flex-direction:column;gap:14px;width:100%;text-align:left}
   .step{display:flex;gap:14px;align-items:flex-start}
   .step .n{width:34px;height:34px;flex:none;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-weight:900}
@@ -152,6 +154,26 @@
 <div id="eye" class="hidden">EYES<div class="bar"><i id="eyebar"></i><b id="eyeline"></b></div></div>
 <video id="cam" class="hidden" autoplay playsinline muted></video>
 
+<!-- iPhone install guide (shown after tapping "Install on iPhone") -->
+<div id="installGuide" class="screen dim hidden" style="z-index:60;justify-content:flex-end;padding-bottom:calc(90px + var(--sb))">
+  <div class="card" id="igSafari">
+    <h2>Add to Home Screen</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div><b>Tap the Share button <span style="white-space:nowrap">⬆︎</span></b><span>At the bottom of Safari. On newer iPhones, tap ••• first, then Share.</span></div></div>
+      <div class="step"><span class="n">2</span><div><b>Tap "Add to Home Screen"</b><span>Scroll down a little if you don't see it.</span></div></div>
+      <div class="step"><span class="n">3</span><div><b>Tap Add</b><span>Then open Stare Down from your home screen.</span></div></div>
+    </div>
+    <button class="btn secondary small" data-ig-close>Not now</button>
+  </div>
+  <div class="card hidden" id="igOther">
+    <h2>Open in Safari first</h2>
+    <p class="muted">iPhones can only add apps to the home screen from <b>Safari</b>. Copy the link, open Safari, and paste it.</p>
+    <button class="btn wide" id="igCopy">Copy link</button>
+    <button class="btn secondary small" data-ig-close>Not now</button>
+  </div>
+  <div id="igArrow" aria-hidden="true">⬇︎</div>
+</div>
+
 <!-- Home -->
 <div id="start" class="screen">
   <div class="topbar">
@@ -176,7 +198,7 @@
     <div class="stat"><b id="statDaily">–</b><span>Your best today</span></div>
   </div>
   <div class="modes">
-    <button class="mode" data-mode="solo"><span class="ic" style="background:#ff4d6d26">👁️</span><span class="tx"><b>Solo</b><small>Beat 5 monsters in a row</small></span><span class="chev">›</span></button>
+    <button class="mode" data-mode="solo"><span class="ic" style="background:#ff4d6d26">👁️</span><span class="tx"><b>Solo</b><small>6 monsters, a Boss, then beat your record</small></span><span class="chev">›</span></button>
     <button class="mode" data-mode="daily"><span class="ic" style="background:#ffd16626">🏆</span><span class="tx"><b>Daily Challenge</b><small>Same monster for everyone. Top the leaderboard</small></span><span class="chev">›</span></button>
     <button class="mode" data-mode="duel"><span class="ic" style="background:#7fd3ff26">⚔️</span><span class="tx"><b>Duel a friend</b><small>Two phones, live video. First to blink loses</small></span><span class="chev">›</span></button>
   </div>
@@ -265,7 +287,7 @@
     <div class="steps">
       <div class="step"><span class="n">1</span><div><b>Hold your phone at face height</b><span>Good light on your face helps the camera.</span></div></div>
       <div class="step"><span class="n">2</span><div><b>Keep your eyes open at 3-2-1</b><span>The game learns your normal eye size, so squinting won't count.</span></div></div>
-      <div class="step"><span class="n">3</span><div><b>Don't blink</b><span>Monsters flash, shake and lunge to make you blink. Outlast them.</span></div></div>
+      <div class="step"><span class="n">3</span><div><b>Don't blink</b><span>Monsters flash, shake and lunge to make you blink. Outlast them. If your eyes sting, just blink. It's only a game.</span></div></div>
       <div class="step"><span class="n">📲</span><div><b>Make it an app</b><span>Share button → <b>Add to Home Screen</b> (iPhone), or menu → <b>Install app</b> (Android).</span></div></div>
     </div>
     <button class="btn wide" data-close>Got it</button>

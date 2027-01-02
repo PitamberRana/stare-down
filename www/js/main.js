@@ -21,3 +21,24 @@ requestAnimationFrame(loop);
       .then(r => { if(r.ok) localStorage.setItem('staredown-pinged', day); }).catch(()=>{});
   } catch {}
 })();
+
+// iPhone install guide: after "Install on iPhone" on the download page (?install=1)
+(function installGuide(){
+  const q = new URLSearchParams(location.search);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if(!q.has('install') || !ios || home || NATIVE) return;
+  const ua = navigator.userAgent;
+  const notSafari = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly|Twitter/.test(ua);
+  $('howto').classList.add('hidden');
+  $('installGuide').classList.remove('hidden');
+  $('igSafari').classList.toggle('hidden', notSafari);
+  $('igOther').classList.toggle('hidden', !notSafari);
+  $('igArrow').classList.toggle('hidden', notSafari);
+  $('igCopy').onclick = async () => {
+    const link = location.origin + location.pathname + '?install=1';
+    try { await navigator.clipboard.writeText(link); $('igCopy').textContent = 'Copied ✓ Now open Safari and paste'; }
+    catch { prompt('Copy this link, then open it in Safari:', link); }
+  };
+  document.querySelectorAll('[data-ig-close]').forEach(b => b.onclick = () => $('installGuide').classList.add('hidden'));
+})();

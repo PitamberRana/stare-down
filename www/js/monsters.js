@@ -1,16 +1,23 @@
 "use strict";
 // Stare Down — monsters
-// The 5 monsters: their looks, and how each one is drawn.
+// The 7 monsters: their looks, and how each one is drawn.
 
 // ---------- Monsters ----------
+// 6 monsters, then the Boss. Times climb: 8s → 15s → 25s → 40s → 60s → 90s → 2 min.
+// Beat the Boss and Solo turns into endless "Beat your record".
 const GHOSTS = [
-  { name:'Grub',       hue:95,  sat:35, light:34, eyeHue:55,  layout:'cyclops', goal:8,  tricks:0, horns:0, spikes:0,  teeth:8,  fangs:false, mouthW:55, wide:1.05, slit:false, seed:11 },
-  { name:'Snarl',      hue:15,  sat:45, light:30, eyeHue:40,  layout:'pair',    goal:12, tricks:1, horns:1, spikes:0,  teeth:10, fangs:true,  mouthW:75, wide:1.0,  slit:true,  seed:23 },
-  { name:'The Widow',  hue:290, sat:30, light:22, eyeHue:330, layout:'spider',  goal:16, tricks:2, horns:0, spikes:14, teeth:12, fangs:true,  mouthW:60, wide:.95, slit:true,  seed:37 },
-  { name:'Cyclops King',hue:0,  sat:40, light:26, eyeHue:20,  layout:'king',    goal:20, tricks:3, horns:2, spikes:18, teeth:14, fangs:true,  mouthW:85, wide:1.1,  slit:true,  seed:41, tentacles:0 },
-  { name:'The Abyss',  hue:230, sat:35, light:18, eyeHue:180, layout:'swarm',   goal:25, tricks:4, horns:2, spikes:24, teeth:16, fangs:true,  mouthW:90, wide:1.08, slit:true,  seed:59, tentacles:6 },
+  { name:'Grub',         hue:95,  sat:35, light:34, eyeHue:55,  layout:'cyclops', goal:8,   tricks:0, horns:0, spikes:0,  teeth:8,  fangs:false, mouthW:55, wide:1.05, slit:false, seed:11 },
+  { name:'Snarl',        hue:15,  sat:45, light:30, eyeHue:40,  layout:'pair',    goal:15,  tricks:1, horns:1, spikes:0,  teeth:10, fangs:true,  mouthW:75, wide:1.0,  slit:true,  seed:23 },
+  { name:'The Widow',    hue:290, sat:30, light:22, eyeHue:330, layout:'spider',  goal:25,  tricks:2, horns:0, spikes:14, teeth:12, fangs:true,  mouthW:60, wide:.95, slit:true,  seed:37 },
+  { name:'Cyclops King', hue:0,   sat:40, light:26, eyeHue:20,  layout:'king',    goal:40,  tricks:3, horns:2, spikes:18, teeth:14, fangs:true,  mouthW:85, wide:1.1,  slit:true,  seed:41, tentacles:0 },
+  { name:'The Abyss',    hue:230, sat:35, light:18, eyeHue:180, layout:'swarm',   goal:60,  tricks:4, horns:2, spikes:24, teeth:16, fangs:true,  mouthW:90, wide:1.08, slit:true,  seed:59, tentacles:6 },
+  { name:'The Warden',   hue:32,  sat:40, light:26, eyeHue:0,   layout:'triad',   goal:90,  tricks:4, horns:3, spikes:20, teeth:18, fangs:true,  mouthW:95, wide:1.12, slit:true,  seed:67, stitches:true },
+  { name:'The Void King',hue:268, sat:45, light:15, eyeHue:48,  layout:'crown',   goal:120, tricks:5, horns:2, spikes:28, teeth:20, fangs:true,  mouthW:100,wide:1.1,  slit:true,  seed:83, tentacles:8, crown:true, boss:true },
 ];
-const ghostFor = r => { const g = GHOSTS[Math.min(r, GHOSTS.length-1)]; return { ...g, goal: g.goal + Math.max(0, r-GHOSTS.length+1)*5 }; };
+const LEVELS = GHOSTS.length; // 7
+const ghostFor = r => r < LEVELS ? GHOSTS[r]
+  : { ...GHOSTS[LEVELS-1], name:'Beat your record', goal:Infinity, tricks:5, endless:true, boss:false };
+const fmtTime = s => s < 60 ? `${Math.round(s)}s` : `${Math.floor(s/60)} min${s%60 ? ' ' + Math.round(s%60) + 's' : ''}`;
 
 
 function rng(seed){ return () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }; }
@@ -21,6 +28,8 @@ function eyeLayout(m){
     case 'pair':    return [[-52,-45,36],[52,-45,36]];
     case 'spider':  return [[-38,-40,30],[38,-40,30],[-86,-78,18],[86,-78,18],[-20,-100,13],[20,-100,13]];
     case 'king':    return [[0,-45,70],[-105,-60,16],[105,-60,16]];
+    case 'triad':   return [[-78,-38,30],[0,-58,40],[78,-38,30]];
+    case 'crown':   return [[0,-40,60], ...[-150,-118,-90,-62,-30].map((d,i) => { const a = d*Math.PI/180; return [Math.cos(a)*122, Math.sin(a)*108-10, i===2?20:15]; }), [-128,20,13], [128,20,13]];
     case 'swarm':   return [[-50,-40,32],[50,-40,32],[0,-105,24],[-100,-95,17],[100,-95,17],[-130,-20,12],[130,-20,12],[0,-10,14]];
   }
 }
@@ -142,9 +151,33 @@ function drawMonster(t, m, prog, lid){
   const bg = ctx.createLinearGradient(0,-150,0,-20);
   bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(.6,'rgba(0,0,0,.35)'); bg.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle = bg; ctx.fillRect(-250,-150,500,130);
+  // stitched scars (The Warden)
+  if(m.stitches){
+    ctx.strokeStyle = 'rgba(20,8,4,.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for(const [x1,y1,x2,y2] of [[-150,-90,-40,20],[60,-140,150,-40],[-60,110,90,120]]){
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      const n = 7, dx = (x2-x1)/n, dy = (y2-y1)/n, nx = -dy*.35, ny = dx*.35;
+      ctx.lineWidth = 3;
+      for(let k=1;k<n;k++){ const cx = x1+dx*k, cy = y1+dy*k; ctx.beginPath(); ctx.moveTo(cx-nx, cy-ny); ctx.lineTo(cx+nx, cy+ny); ctx.stroke(); }
+      ctx.lineWidth = 4;
+    }
+  }
   // cheek rim light
   ctx.strokeStyle = `hsla(${m.eyeHue},100%,70%,.25)`; ctx.lineWidth = 10; ctx.stroke(head);
   ctx.restore();
+
+  // golden crown (the Boss)
+  if(m.crown){
+    const cg = ctx.createLinearGradient(0,-260,0,-150);
+    cg.addColorStop(0,'#fff2b0'); cg.addColorStop(.5,'#f0b429'); cg.addColorStop(1,'#8a5a00');
+    ctx.fillStyle = cg; ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 30 + Math.sin(t*3)*10;
+    ctx.beginPath(); ctx.moveTo(-105,-150);
+    [[-105,-235],[-62,-185],[-30,-255],[0,-195],[30,-255],[62,-185],[105,-235],[105,-150]].forEach(([x,y]) => ctx.lineTo(x,y));
+    ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#8a5a00'; ctx.fillRect(-108,-165,216,18);
+    [[-62,-156,'#ff4d6d'],[0,-156,'#7fd3ff'],[62,-156,'#5ee6a0']].forEach(([x,y,c]) => { ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); });
+    ctx.shadowBlur = 0;
+  }
 
   // eyes
   eyeLayout(m).forEach(([ex,ey,er], i) => drawEye(t, ex, ey, er*(1+prog*.12+lunge*.1), m, prog, lid, i));

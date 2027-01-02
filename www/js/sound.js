@@ -19,7 +19,7 @@ function audioInit(){
   noiseBuf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate);
   const nd = noiseBuf.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
 }
-const now_ = () => ac.currentTime;
+const now_ = () => ac ? ac.currentTime : 0; // safe even if sound never started
 function out(node, wet=.3){ node.connect(master); if(wet){ const g = ac.createGain(); g.gain.value = wet; node.connect(g).connect(verb); } return node; }
 function env(g, t, a, peak, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t+a); g.gain.exponentialRampToValueAtTime(0.0001, t+a+d); }
 function osc(type, f, t, dur, peak, { to, a=.005, wet=.3, detune=0, filter } = {}){
