@@ -9,9 +9,10 @@ www/            the game (also packed into the phone apps)
   vendor/       Google MediaPipe eye tracker (bundled so it works offline)
   config.js     server link the phone apps use
   get.html      download page (/get)
-server.js       serves the game, the download page, duels and the daily scores
+server.js       serves the game, the download page, duels, daily scores and the stats page
+store.js        storage for scores and counts (Upstash, or a local file)
 ios/ android/   phone app projects (Capacitor)
-downloads/      StareDown.apk, offered on the /get page
+downloads/      StareDown.apk build output (not in git; published via GitHub Releases)
 scripts/        build-apk.sh, setup-native.sh
 ```
 
@@ -37,6 +38,29 @@ ngrok http 8765
 This updates both the iPhone and Android projects and rebuilds `downloads/StareDown.apk`.
 It needs Java 21 and the Android SDK (see below).
 
+To **publish** a new Android version (what the Download button gives people):
+
+```bash
+./scripts/release-apk.sh "What changed"
+```
+
+It bumps the version, builds, and uploads the APK as a GitHub Release. GitHub counts every download.
+
+## Install counts
+
+Private stats page: `https://stare-down.onrender.com/stats?key=YOUR_STATS_KEY`
+
+Counts are anonymous: a random id made on each phone, nothing personal. They're stored in a free
+Upstash Redis database, set with these environment variables on Render:
+
+| Variable | Value |
+|---|---|
+| `UPSTASH_REDIS_REST_URL` | from Upstash → your database → REST API |
+| `UPSTASH_REDIS_REST_TOKEN` | from the same place |
+| `STATS_KEY` | any password you choose, for the stats page |
+
+Without Upstash, counts and daily scores go to a local `stats.json` and reset when Render restarts.
+
 ## Hosting (Render, free)
 
 Render Web Service: Node, build `npm install`, start `npm start`, Free instance (also described in `render.yaml`).
@@ -46,7 +70,7 @@ Live at **https://stare-down.onrender.com** (set in `www/config.js`, which the a
 
 Free-plan limits:
 - It sleeps after 15 minutes without visitors. The next visit takes 30–60 seconds to wake it.
-- Daily scores are kept in a file, so they reset when the server restarts or redeploys.
+- Daily scores and counts reset on restart unless Upstash is connected (see Install counts).
 
 ## iPhone app on your own phone (free Apple ID)
 
