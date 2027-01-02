@@ -24,12 +24,21 @@ const loadCal = () => { const c = JSON.parse(localStorage.getItem(calKey()) || '
 let cal = loadCal(); // { v:3, X, closedB } : X = your blink line (share of open size), closedB = tracker score when shut
 const calOr = () => cal || { X:.18, closedB:.72 };    // defaults from the recordings: work without an eye check
 const SENS_MUL = { relaxed:.88, normal:1, strict:1.15 }; // relaxed = must close further
-const X_now = () => Math.min(.32, Math.max(.08, calOr().X * (SENS_MUL[opts.sens] || 1)));
+// your blinks, learned while you play: each quick, deep dip is remembered (per glasses on/off).
+// Dim light and glasses make blinks look shallower (16-25% open instead of ~5%), so the line
+// follows how YOUR blinks look right now: 1.5x their typical depth, between 18% and 30%.
+const dipKey = () => opts.glasses ? 'staredown-dips-glasses' : 'staredown-dips';
+let dips = (() => { try { return JSON.parse(localStorage.getItem(dipKey()) || '[]'); } catch { return []; } })();
+dips = dips.filter(d => Array.isArray(d));
+const learnedX = () => dips.length >= 3 ? Math.min(.3, Math.max(.18, 1.5 * median(dips.map(d => d[0])))) : null;
+const learnedS = () => dips.length >= 3 ? median(dips.map(d => d[1])) : null;   // tracker score at the bottom of your blinks
+const X_now = () => Math.min(.34, Math.max(.08, (learnedX() ?? calOr().X) * (SENS_MUL[opts.sens] || 1)));
 const thrNow = () => X_now();                          // the white line on the eye meters
 const T_now = X_now;                                   // (kept for the sample recorder)
 let BLINK_RATIO = thrNow();
 const saveOpts = () => {
-  localStorage.setItem('staredown-opts', JSON.stringify(opts)); cal = loadCal(); BLINK_RATIO = thrNow();
+  localStorage.setItem('staredown-opts', JSON.stringify(opts)); cal = loadCal();
+  try { dips = JSON.parse(localStorage.getItem(dipKey()) || '[]').filter(d => Array.isArray(d)); } catch { dips = []; } BLINK_RATIO = thrNow();
   document.getElementById('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%'; if(master) master.gain.value = opts.sound ? 1 : 0;
 };
 const vibe = p => { if(opts.vibe) navigator.vibrate?.(p); };
@@ -68,7 +77,7 @@ function measureLight(p, now, raw){
     if(light.pendN >= 3){ light.level = lv; light.pend = null; light.pendN = 0; }
   } else { light.pend = null; light.pendN = 0; }
 }
-const det = { baseL:0, baseR:0, openB:.1, dt:33, lastT:0, below:0, fired:false, onBlink:null, rec:null, lastFire:false };
+const det = { baseL:0, baseR:0, openB:.1, dt:33, lastT:0, dip:null, below:0, fired:false, onBlink:null, rec:null, lastFire:false };
 function resetBase(){ det.baseL = det.baseR = 0; }
 // re-learn "your open eyes" from a recording (countdown or eye check)
 function relearn(rec){
@@ -100,20 +109,36 @@ function readEyes(now){
   //  never got below ~20% open, and closing lids raise the tracker's "look down" score anyway)
   const X = X_now();
   const sB = Math.min(bL, bR);                        // the tracker's score for the less-shut eye
-  const bNeed = det.openB + (Math.max(c.closedB, det.openB + .2) - det.openB) * .75; // tracker must agree too
+  const closedB = learnedS() ?? c.closedB;
+  const bNeed = det.openB + (Math.max(closedB, det.openB + .2) - det.openB) * .7; // tracker must agree too
   openness = x;
   measureLight(p, now, x);
 
   // camera speed: a fast blink lasts ~40-150 ms, so a slow camera may catch only one shut frame
   if(det.lastT) det.dt += (Math.min(200, now - det.lastT) - det.dt) * .05; det.lastT = now;
-  const deep = x <= X && sB >= bNeed;
-  if(deep) det.below++; else det.below = 0;
-  const needFrames = det.dt > 28 ? 1 : 2;             // under ~35 fps: 1 shut frame is enough
-  let blink = det.below >= needFrames || (deep && x <= X * .6);   // or 1 frame if extra deep
+  // shut = below your line with the tracker agreeing, OR a little above the line with the tracker
+  // as sure as it is at the bottom of your usual blinks (blinking while squinting in dim light)
+  const sureB = learnedS() != null ? Math.max(bNeed, learnedS() - .03) : 2;
+  const deep = (x <= X && sB >= bNeed) || (x <= X * 1.3 && sB >= sureB);
+  if(deep){ if(!det.below) det.deepT = now; det.below++; } else det.below = 0;
+  // shut for at least ~55 ms (real blinks: 100-300 ms; lid flickers while squinting: 40-70 ms).
+  // Each frame counts for its own length, so a slow camera's single shut frame (~66 ms) is enough.
+  const shutMs = deep ? now - det.deepT + det.dt : 0;
+  // on a slow camera (under ~35 fps) one shut frame is enough if it's clearly deep (flickers are shallow)
+  let blink = shutMs >= 50 || (det.dt > 28 && deep && (x <= X * .7 || sB >= sureB + .05));
   if(x > X * 1.6) det.fired = false;                  // eyes opened again: ready for the next blink
   if(tooDark()) blink = false;                        // can't see well enough to judge: never end a game on it
   det.lastFire = blink && !det.fired;
   if(blink && !det.fired){ det.fired = true; det.onBlink?.(now); }
+  // learn from quick deep dips (a blink, whether or not it counted): <600 ms, under 38% open, tracker agreeing
+  if(x < .4){ if(!det.dip) det.dip = { t: now, x, s: sB }; else { det.dip.x = Math.min(det.dip.x, x); det.dip.s = Math.max(det.dip.s, sB); } }
+  else if(det.dip && x > .6){
+    const d = det.dip; det.dip = null;
+    if(now - d.t < 600 && d.x < .38 && d.s > det.openB + .3 && !tooDark()){
+      dips.push([+d.x.toFixed(3), +d.s.toFixed(3)]); if(dips.length > 9) dips.shift();
+      try { localStorage.setItem(dipKey(), JSON.stringify(dips)); } catch {}
+    }
+  }
   // sample recorder: every raw number for this frame, plus what the detector decided
   det.tap?.({ t: now, face: 1, eL, eR, bL, bR, dn: down, sq: (g('eyeSquintLeft') + g('eyeSquintRight')) / 2,
     lum: light.lum, jit: light.jit, lv: light.level, raw: x, C: sB, T: X, fire: det.lastFire ? 1 : 0 });
