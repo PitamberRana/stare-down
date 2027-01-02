@@ -254,7 +254,8 @@
     <h2>Settings</h2>
     <label class="opt"><span>Sound<small>Heartbeat, ambience and monster scares</small></span><input type="checkbox" class="toggle" id="optSound"></label>
     <label class="opt"><span>Vibration<small>Buzz on scares and countdown</small></span><input type="checkbox" class="toggle" id="optVibe"></label>
-    <div class="opt" style="flex-direction:column;align-items:flex-start;gap:10px"><span>Blink sensitivity<small>Fine-tune after the eye check. Relaxed = harder to trigger</small></span>
+    <label class="opt"><span>👓 I wear glasses<small>Keeps a separate eye check for glasses on and off</small></span><input type="checkbox" class="toggle" id="optGlasses"></label>
+    <div class="opt" style="flex-direction:column;align-items:flex-start;gap:10px"><span>Blink sensitivity<small>Still catching squints? Pick Relaxed. Missing blinks? Pick Strict</small></span>
       <div class="seg" id="optSens"><button data-v="relaxed">Relaxed</button><button data-v="normal">Normal</button><button data-v="strict">Strict</button></div>
     </div>
     <button id="openCalib" class="btn secondary wide">👁️ Eye check &amp; blink test</button>
@@ -274,6 +275,7 @@
     </div>
     <div id="calProgWrap" class="bar hidden" style="width:100%;height:6px"><i id="calProg" style="transition:none"></i></div>
     <div id="calCountWrap" class="hidden"><div id="calCount">0</div><div class="tiny muted">BLINKS CAUGHT</div></div>
+    <label id="calGlassesRow" class="opt" style="width:100%"><span>👓 Wearing glasses right now?<small>Do the check the way you'll play</small></span><input type="checkbox" class="toggle" id="calGlasses"></label>
     <p id="calInfo" style="color:var(--warn);min-height:20px;font-size:14px"></p>
     <button id="calStart" class="btn wide">Start eye check</button>
     <div id="calBtns" class="row hidden"><button id="calRedo" class="btn secondary">Redo</button><button id="calDone" class="btn">Looks good</button></div>

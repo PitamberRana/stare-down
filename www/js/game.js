@@ -31,7 +31,8 @@ $('openSettings').onclick = () => $('settings').classList.remove('hidden');
 $('openHow').onclick = () => $('howto').classList.remove('hidden');
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.screen').classList.add('hidden'); localStorage.setItem('staredown-seen-howto', 1); });
 if(!localStorage.getItem('staredown-seen-howto')) $('howto').classList.remove('hidden');
-$('optSound').checked = opts.sound; $('optVibe').checked = opts.vibe;
+$('optSound').checked = opts.sound; $('optVibe').checked = opts.vibe; $('optGlasses').checked = opts.glasses;
+$('optGlasses').onchange = e => { opts.glasses = e.target.checked; saveOpts(); }; // switches to your glasses / no-glasses eye check
 $('optSound').onchange = e => { opts.sound = e.target.checked; saveOpts(); };
 $('optVibe').onchange = e => { opts.vibe = e.target.checked; saveOpts(); if(opts.vibe) vibe(40); };
 const segs = [...document.querySelectorAll('#optSens button')];
@@ -109,8 +110,7 @@ function loop(now){
     const open = (det.rec || []).filter(r => r.bl < .3);
     if(elapsed > 3 && open.length > 8){
       SFX.go();
-      det.baseL = median(open.map(r => r.eL)); det.baseR = median(open.map(r => r.eR));
-      det.rec = null; det.below = 0; det.fired = false;
+      relearn(det.rec); det.rec = null;
       det.onBlink = () => { if(state === 'stare' && elapsed > .25) lose(cur()); };
       state = 'stare'; t0 = now;
     }
