@@ -72,7 +72,9 @@ function calibTick(now){
   $('calFill').style.width = (Math.min(openness, 1.2)/1.2*100) + '%';
   $('calThr').style.left = (BLINK_RATIO/1.2*100) + '%';
   if(calPhase > 2) return;
-  if(!faceSeen){ calT0 += 16.7; $('calInfo').textContent = "Can't see your face"; } else $('calInfo').textContent = '';
+  if(!faceSeen){ calT0 += 16.7; $('calInfo').textContent = "Can't see your face"; }
+  else if(tooDark()){ calT0 += 16.7; $('calInfo').textContent = '🌙 Too dark to see your eyes. Find more light'; }
+  else $('calInfo').textContent = light.level === 'dim' ? '💡 A bit dark. Face a light for best results' : '';
   const ph = PHASES[calPhase], f = (now - calT0) / ph.ms;
   $('calProg').style.width = Math.min(100, f*100) + '%';
   if(f >= 1){ calData[ph.k] = det.rec; det.rec = null; calPhase < 2 ? calStartPhase(calPhase + 1) : calFinish(); }

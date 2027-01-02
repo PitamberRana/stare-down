@@ -282,6 +282,33 @@
   </div>
 </div>
 
+<!-- Sample recorder (hidden: open the game with ?record=1) -->
+<div id="recScr" class="screen dim hidden">
+  <div class="card">
+    <div id="recStep" class="tiny muted" style="font-weight:800;letter-spacing:.1em">EYE SAMPLES</div>
+    <h2 id="recTitle">Record eye samples</h2>
+    <p id="recText" class="muted">About 2 minutes. Numbers only, no video or photos. Nothing leaves your phone until you tap Upload.</p>
+    <div id="recSetup" style="width:100%;display:flex;flex-direction:column;gap:12px">
+      <div class="opt" style="flex-direction:column;align-items:flex-start;gap:10px"><span>Light right now</span>
+        <div class="seg" id="recLight"><button data-v="daylight">☀️ Day</button><button data-v="indoor">💡 Indoor</button><button data-v="evening">🌆 Evening</button><button data-v="dark">🌙 Dark</button></div></div>
+      <label class="opt"><span>👓 Wearing glasses</span><input type="checkbox" class="toggle" id="recGlasses"></label>
+    </div>
+    <div id="recLive" class="tiny muted" style="min-height:18px"></div>
+    <div id="recBig" class="hidden" style="font-size:64px;font-weight:900;line-height:1;min-height:70px">👀</div>
+    <div id="recProgWrap" class="bar hidden" style="width:100%;height:6px"><i id="recProg" style="transition:none"></i></div>
+    <p id="recInfo" style="color:var(--warn);min-height:20px;font-size:14px"></p>
+    <button id="recStart" class="btn wide">Start recording</button>
+    <div id="recDoneBox" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center">
+      <div id="recSaved" class="muted"></div>
+      <div id="recCodeBox" class="hidden" style="text-align:center"><div class="tiny muted">YOUR SAMPLE CODE</div><div id="recCode" style="font-size:34px;font-weight:900;letter-spacing:.12em"></div><div class="tiny muted">Send this code to Claude</div></div>
+      <button id="recUpload" class="btn wide">⬆︎ Upload samples</button>
+      <button id="recDownload" class="btn secondary wide">Save as file</button>
+      <button id="recAgain" class="btn secondary wide">Record another light</button>
+      <button id="recClose" class="btn secondary small">Back to game</button>
+    </div>
+  </div>
+</div>
+
 <!-- How to play -->
 <div id="howto" class="screen dim hidden">
   <div class="card">
@@ -305,6 +332,7 @@
 <script src="js/daily.js"></script>
 <script src="js/duel.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/recorder.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

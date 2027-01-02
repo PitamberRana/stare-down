@@ -17,7 +17,7 @@ let mode = 'solo', daily = null, dailyRng = Math.random;
 const DUEL_MON = { ...GHOSTS[1], name:'Your opponent', goal:Infinity, tricks:0 };
 const rand = () => mode === 'daily' ? dailyRng() : Math.random();
 function cur(){ return mode === 'daily' && daily ? daily.mon : mode === 'duel' ? DUEL_MON : ghostFor(round); }
-const hideAll = () => ['start','over','duel','rest','settings','howto','calibScr'].forEach(id => $(id).classList.add('hidden'));
+const hideAll = () => ['start','over','duel','rest','settings','howto','calibScr','recScr'].forEach(id => $(id).classList.add('hidden'));
 function setStatus(t){ const el = $('status'); el.textContent = t; if(t.endsWith('…')){ const sp = document.createElement('span'); sp.className = 'spin'; el.prepend(sp); } }
 function showHUD(on){ ['hud','eye','cam'].forEach(id => $(id).classList.toggle('hidden', !on)); if(!on) $('time').textContent = ''; }
 const todayKey = () => 'staredown-daily-' + new Date().toISOString().slice(0,10);
@@ -101,6 +101,7 @@ function loop(now){
   readEyes(now);
   const gh = cur();
   if(state === 'calib') calibTick(now);
+  if(state === 'record') recTick(now);
   $('eyebar').style.width = (Math.min(openness,1.2)/1.2*100) + '%';
 
   if(state === 'countdown'){
@@ -108,14 +109,14 @@ function loop(now){
     const n = Math.ceil(3 - elapsed);
     if(n !== lastBeep && n >= 1){ lastBeep = n; SFX.tick(n); vibe(20); }
     const open = (det.rec || []).filter(r => r.bl < .3);
-    if(elapsed > 3 && open.length > 8){
+    if(elapsed > 3 && open.length > 8 && !tooDark()){
       SFX.go();
       relearn(det.rec); det.rec = null;
       det.onBlink = () => { if(state === 'stare' && elapsed > .25) lose(cur()); };
       state = 'stare'; t0 = now;
     }
   } else if(state === 'stare'){
-    if(!faceSeen) t0 += 16.7; // pause if face lost
+    if(!faceSeen || tooDark()) t0 += 16.7; // pause if face lost or too dark to see your eyes
     elapsed = (now - t0)/1000;
     const tp = Math.min(elapsed/(isFinite(gh.goal) ? gh.goal : gh.endless ? Math.max(record, 60) : 60), 1); heartbeat(tp); if(now - lastAmb > 250){ lastAmb = now; ambTension(tp); }
     if(gh.tricks && elapsed > nextTrick){ trick(gh); nextTrick = elapsed + (mode==='daily' ? Math.max(1, 3.5 - elapsed/20) : Math.max(1.2, 4 - gh.tricks*0.6)) + rand()*2; }

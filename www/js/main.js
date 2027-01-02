@@ -42,3 +42,6 @@ requestAnimationFrame(loop);
   };
   document.querySelectorAll('[data-ig-close]').forEach(b => b.onclick = () => $('installGuide').classList.add('hidden'));
 })();
+
+// hidden sample recorder: open the game with ?record=1
+if(new URLSearchParams(location.search).has('record')) setTimeout(() => { $('howto').classList.add('hidden'); openRecorder(); }, 0);

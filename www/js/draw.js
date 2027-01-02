@@ -60,7 +60,8 @@ function draw(now, gh){
     ctx.lineWidth = 10; ctx.strokeStyle = '#000'; ctx.strokeText(waiting ? '…' : n, 0, 0);
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#ff5a6a'; ctx.shadowBlur = 40; ctx.fillText(waiting ? '…' : n, 0, 0);
     ctx.restore(); ctx.textBaseline='alphabetic';
-    if(waiting){ ctx.font='600 15px system-ui'; ctx.fillStyle='#ffd166'; ctx.fillText('Look at the screen with eyes open', W/2, ty+48); }
+    if(waiting){ ctx.font='600 15px system-ui'; ctx.fillStyle='#ffd166'; ctx.fillText(tooDark() ? '🌙 Too dark to see your eyes. Find more light' : 'Look at the screen with eyes open', W/2, ty+48); }
+    else if(light.level === 'dim'){ ctx.font='600 14px system-ui'; ctx.fillStyle='#ffd166'; ctx.fillText('💡 A bit dark. Face a light for best results', W/2, ty+48); }
   }
   if(state==='win'){ ctx.fillStyle = gh.boss ? '#ffd166' : '#9ff0c0'; ctx.font='800 24px system-ui'; ctx.fillText(gh.boss ? '👑 You beat the Boss!' : `${gh.name} blinked! You win`, W/2, ty);
     if(gh.boss){ ctx.font='600 16px system-ui'; ctx.fillStyle='#e9f0ff'; ctx.fillText('Now: beat your own record', W/2, ty+26); } }
@@ -75,7 +76,7 @@ function draw(now, gh){
     ctx.fillStyle='#ff5a6a'; ctx.shadowColor='#ff5a6a'; ctx.shadowBlur=30; ctx.fillText('STARE!', W/2, H*0.44); ctx.restore(); ctx.textBaseline='alphabetic';
   }
   if(state==='stare'){
-    if(!faceSeen){ ctx.fillStyle='#ffd166'; ctx.font='700 17px system-ui'; ctx.fillText("Can't see your face", W/2, ty); }
+    if(!faceSeen || tooDark()){ ctx.fillStyle='#ffd166'; ctx.font='700 17px system-ui'; ctx.fillText(!faceSeen ? "Can't see your face" : '🌙 Too dark. Paused', W/2, ty); }
     ctx.strokeStyle='#ffffff22'; ctx.lineWidth=5; ctx.beginPath(); ctx.arc(W/2,ty+36,16,0,Math.PI*2); ctx.stroke();
     ctx.strokeStyle='#7fd3ff'; ctx.beginPath(); ctx.arc(W/2,ty+36,16,-Math.PI/2,-Math.PI/2+Math.PI*2*prog); ctx.stroke();
   }

@@ -62,6 +62,49 @@ async function githubDownloads() {
   return ghCache;
 }
 
+// ---- eye samples (from the hidden recorder, ?record=1) ----
+// Numbers only (eyelid gaps, tracker scores, brightness). Stored under a short random code
+// for 60 days; whoever has the code can read them back. No names, no device info.
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+const SAMPLE_TTL = 60 * 86400, MAX_PER_CODE = 40;
+const upHits = new Map(); // ip -> [timestamps], a simple flood guard
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.randomBytes(6), b => A[b % A.length]).join(''); }
+function samplesUpload(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const hits = (upHits.get(ip) || []).filter(t => Date.now() - t < 3600e3);
+  if (hits.length >= 30) return json(res, 429, { error: 'too many uploads, try again later' });
+  hits.push(Date.now()); upHits.set(ip, hits);
+  readBody(req, 1.5e6, async b => {
+    const s = b?.session;
+    const ok = s && s.v === 1 && Array.isArray(s.f) && s.f.length > 0 && s.f.length <= 30000 && Array.isArray(s.cues) && s.cues.length <= 200
+      && ['daylight', 'indoor', 'evening', 'dark'].includes(s.light) && s.f.every(r => Array.isArray(r) && r.length <= 20 && r.every(v => v === null || typeof v === 'number' || typeof v === 'string' && v.length < 8));
+    if (!ok) return json(res, 400, { error: 'not a valid sample' });
+    const clean = { v: 1, light: s.light, glasses: !!s.glasses, day: String(s.day || '').slice(0, 10), sens: String(s.sens || '').slice(0, 10),
+      cal: s.cal && typeof s.cal === 'object' ? { T: +s.cal.T || null, wE: +s.cal.wE || null, wB: +s.cal.wB || null, noise: +s.cal.noise || null } : null,
+      fps: +s.fps || null, lumAvg: +s.lumAvg || null, steps: (s.steps || []).slice(0, 20).map(x => String(x).slice(0, 12)),
+      cols: (s.cols || []).slice(0, 20).map(x => String(x).slice(0, 8)), cues: s.cues, f: s.f };
+    try {
+      let code = String(b.code || '');
+      if (code && (!CODE_RE.test(code) || !(await store.run(['GET', `samples:${code}:n`]))[0])) code = '';
+      if (!code) code = newCode();
+      const [n] = await store.run(['INCR', `samples:${code}:n`]);
+      if (n > MAX_PER_CODE) return json(res, 400, { error: 'this code is full' });
+      await store.run(['SET', `samples:${code}:${n}`, JSON.stringify(clean), 'EX', String(SAMPLE_TTL)], ['EXPIRE', `samples:${code}:n`, String(SAMPLE_TTL)]);
+      json(res, 200, { code, n, permanent: store.ONLINE });
+    } catch (e) { console.warn('sample upload failed:', e.message); json(res, 500, { error: 'storage error' }); }
+  });
+}
+async function samplesGet(res, code) {
+  if (!CODE_RE.test(code)) return json(res, 404, { error: 'not found' });
+  try {
+    const [n] = await store.run(['GET', `samples:${code}:n`]);
+    if (!+n) return json(res, 404, { error: 'not found' });
+    const keys = Array.from({ length: Math.min(+n, MAX_PER_CODE) }, (_, i) => `samples:${code}:${i + 1}`);
+    const [vals] = await store.run(['MGET', ...keys]);
+    json(res, 200, vals.filter(Boolean).map(v => JSON.parse(v)));
+  } catch (e) { json(res, 500, { error: 'storage error' }); }
+}
+
 function readBody(req, max, cb) {
   let body = '';
   req.on('data', c => { body += c; if (body.length > max) req.destroy(); });
@@ -103,6 +146,8 @@ function handle(req, res) {
       json(res, 200, { ok: true });
     });
   }
+  if (url.pathname === '/api/samples' && req.method === 'POST') return samplesUpload(req, res);
+  if (url.pathname.startsWith('/api/samples/') && req.method === 'GET') return samplesGet(res, url.pathname.slice(13));
   if (url.pathname === '/stats') return stats(req, res, url);
   if (url.pathname === '/api/qr.svg') {
     const target = (req.headers['x-forwarded-proto'] || 'http') + '://' + req.headers.host + '/get';

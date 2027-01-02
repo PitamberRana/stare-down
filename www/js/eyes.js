@@ -38,6 +38,37 @@ const vibe = p => { if(opts.vibe) navigator.vibrate?.(p); };
 
 let landmarker, lastVideoTime = -1;
 let openness = 1, faceSeen = false, calib = [];
+// ---------- Light meter ----------
+// Average brightness of your face in the camera picture (0-255), checked 4 times a second.
+// Phone cameras brighten dark scenes on their own, so the face can look fine while being
+// too grainy to track; a jittery eye signal also counts as "dim".
+const light = { lum: 128, level: 'good', lastT: 0, jit: 0, last: 0 };
+const LIGHT_DIM = 70, LIGHT_DARK = 38;
+const tooDark = () => light.level === 'dark';
+const lcv = document.createElement('canvas'); lcv.width = 48; lcv.height = 36;
+const lctx = lcv.getContext('2d', { willReadFrequently: true });
+function measureLight(p, now, raw){
+  light.jit += (Math.abs(raw - light.last) - light.jit) * .1; light.last = raw; // frame-to-frame jitter
+  if(now - light.lastT < 250) return; light.lastT = now;
+  try {
+    lctx.drawImage(video, 0, 0, 48, 36);
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for(const i of [10, 152, 234, 454, 1, 33, 263]){ const q = p[i]; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const ax = Math.max(0, Math.floor(x0*48)), bx = Math.min(48, Math.ceil(x1*48)), ay = Math.max(0, Math.floor(y0*36)), by = Math.min(36, Math.ceil(y1*36));
+    if(bx - ax < 2 || by - ay < 2) return;
+    const d = lctx.getImageData(ax, ay, bx-ax, by-ay).data; let sum = 0;
+    for(let i = 0; i < d.length; i += 4) sum += d[i]*.299 + d[i+1]*.587 + d[i+2]*.114;
+    const lum = sum / (d.length/4);
+    light.lum += (lum - light.lum) * .35;
+  } catch { return; }
+  const shaky = light.jit > .09;
+  const lv = light.lum < LIGHT_DARK || (light.lum < LIGHT_DIM && light.jit > .14) ? 'dark' : (light.lum < LIGHT_DIM || shaky) ? 'dim' : 'good';
+  // a little hysteresis so the warning doesn't flicker
+  if(lv !== light.level){
+    if(light.pend === lv) light.pendN++; else { light.pend = lv; light.pendN = 1; }
+    if(light.pendN >= 3){ light.level = lv; light.pend = null; light.pendN = 0; }
+  } else { light.pend = null; light.pendN = 0; }
+}
 const det = { baseL:0, baseR:0, openB:.05, below:0, fired:false, lastOpenT:0, aboveT:0, hist:[], rise:[], ep:null, onBlink:null, rec:null };
 function resetBase(){ det.baseL = det.baseR = 0; }
 // re-learn "your open eyes" from a recording (countdown or eye check)
@@ -61,7 +92,7 @@ function readEyes(now){
   lastVideoTime = video.currentTime;
   const res = landmarker.detectForVideo(video, now);
   const p = res.faceLandmarks?.[0];
-  if(!p){ faceSeen = false; det.below = 0; det.aboveT = 0; return; }
+  if(!p){ faceSeen = false; det.below = 0; det.aboveT = 0; det.tap?.({ t: now, face: 0 }); return; }
   faceSeen = true;
   const bs = res.faceBlendshapes?.[0]?.categories || [];
   const g = n => bs.find(c => c.categoryName === n)?.score || 0;
@@ -69,7 +100,7 @@ function readEyes(now){
   const bL = g('eyeBlinkLeft'), bR = g('eyeBlinkRight'), bl = (bL + bR) / 2;
   const down = (g('eyeLookDownLeft') + g('eyeLookDownRight')) / 2;
   if(det.rec) det.rec.push({ eL, eR, bL, bR, bl });   // calibration / countdown recording
-  if(!det.baseL){ if(bl > .35) return; det.baseL = eL; det.baseR = eR; det.openB = bl; }
+  if(!det.baseL){ if(bl > .35){ det.tap?.({ t: now, face: 1, eL, eR, bL, bR, dn: down, sq: 0, lum: light.lum, lv: light.level, fire: 0 }); return; } det.baseL = eL; det.baseR = eR; det.openB = bl; }
 
   const c = calOr(), T = T_now();
   const L = closure(eL/det.baseL, bL, c), R = closure(eR/det.baseR, bR, c);
@@ -78,6 +109,7 @@ function readEyes(now){
   det.hist.push(raw); if(det.hist.length > 3) det.hist.shift();
   const C = det.hist.length === 3 ? median(det.hist) : raw;
   const both = Math.min(L.c, R.c);                    // a blink closes BOTH eyes
+  measureLight(p, now, raw);
   openness = 1 - Math.max(C, raw * .5);
   if(raw < T * .45) det.lastOpenT = now;              // eyes clearly open
   // how fast the eyes are closing: rise over the last 200 ms. Blinks snap shut, squints creep.
@@ -105,7 +137,12 @@ function readEyes(now){
   }
   if(raw < T * .6) det.fired = false;
   if(down > .45 && bl < .5) blink = false;           // looking down at the phone, not blinking
+  if(tooDark()) blink = false;                        // can't see well enough to judge: never end a game on it
+  det.lastFire = blink && !det.fired;
   if(blink && !det.fired){ det.fired = true; if(det.ep) det.ep.done = true; det.onBlink?.(now); }
+  // sample recorder: every raw number for this frame, plus what the detector decided
+  det.tap?.({ t: now, face: 1, eL, eR, bL, bR, dn: down, sq: (g('eyeSquintLeft') + g('eyeSquintRight')) / 2,
+    lum: light.lum, jit: light.jit, lv: light.level, raw, C, T, fire: det.lastFire ? 1 : 0 });
 
   // keep learning your open eyes (only while clearly open)
   if(raw < T * .3 && bl < .3){

@@ -20,6 +20,8 @@ function local([cmd, key, ...a]) {
   switch (cmd) {
     case 'INCR': mem[key] = (+mem[key] || 0) + 1; persist(); return mem[key];
     case 'GET': return mem[key] ?? null;
+    case 'SET': mem[key] = String(a[0]); persist(); return 'OK'; // expiry (EX) is ignored locally
+    case 'EXPIRE': return 1;
     case 'MGET': return [key, ...a].map(k => mem[k] ?? null);
     case 'SADD': { const s = new Set(mem[key] || []); const n = s.size; a.forEach(m => s.add(m)); mem[key] = [...s]; persist(); return s.size - n; }
     case 'SCARD': return (mem[key] || []).length;
