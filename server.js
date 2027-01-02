@@ -80,7 +80,7 @@ function samplesUpload(req, res) {
       && ['daylight', 'indoor', 'evening', 'dark'].includes(s.light) && s.f.every(r => Array.isArray(r) && r.length <= 20 && r.every(v => v === null || typeof v === 'number' || typeof v === 'string' && v.length < 8));
     if (!ok) return json(res, 400, { error: 'not a valid sample' });
     const clean = { v: 1, light: s.light, glasses: !!s.glasses, day: String(s.day || '').slice(0, 10), sens: String(s.sens || '').slice(0, 10),
-      cal: s.cal && typeof s.cal === 'object' ? { T: +s.cal.T || null, wE: +s.cal.wE || null, wB: +s.cal.wB || null, noise: +s.cal.noise || null } : null,
+      cal: s.cal && typeof s.cal === 'object' ? Object.fromEntries(['X', 'closedB', 'blinkX', 'squintX', 'T'].map(k => [k, +s.cal[k] || null])) : null,
       fps: +s.fps || null, lumAvg: +s.lumAvg || null, steps: (s.steps || []).slice(0, 20).map(x => String(x).slice(0, 12)),
       cols: (s.cols || []).slice(0, 20).map(x => String(x).slice(0, 8)), cues: s.cues, f: s.f };
     try {

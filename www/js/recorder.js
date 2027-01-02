@@ -56,7 +56,7 @@ $('recStart').onclick = async () => {
   try { audioInit(); if(!landmarker || !video.srcObject || video.readyState < 2) await init(); }
   catch(e){ $('recInfo').textContent = 'Could not start the camera: ' + e.message; return; }
   rec = { v:1, light: recOpts.light, glasses: recOpts.glasses, day: new Date().toISOString().slice(0,10),
-          sens: opts.sens, cal: cal ? { T: cal.T, wE: cal.wE, wB: cal.wB, noise: cal.noise } : null,
+          sens: opts.sens, cal: cal ? { X: cal.X, closedB: cal.closedB, blinkX: cal.blinkX, squintX: cal.squintX } : null,
           steps: REC_STEPS.map(s => s.k), cols: ['t','step','face','eL','eR','bL','bR','dn','sq','lum','jit','raw','C','T','fire','lv'],
           f: [], cues: [] };
   ['recSetup','recStart'].forEach(id => $(id).classList.add('hidden'));

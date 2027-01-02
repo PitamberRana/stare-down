@@ -45,7 +45,7 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => {
   try { audioInit(); SFX.click(); if(!landmarker) await init(); }
   catch(e){ setStatus('Could not start: ' + e.message); return; }
   mode = b.dataset.mode; startDrone();
-  if(!cal){ hideAll(); return runCalibration(() => b.click()); }
+  // no forced eye check: the built-in settings come from real recordings. The eye check is in Settings.
   if(mode === 'daily'){
     setStatus("Loading today's challenge…");
     try { daily = await (await fetch(API('daily'), { headers: HDRS })).json(); }

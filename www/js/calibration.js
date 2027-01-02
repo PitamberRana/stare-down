@@ -32,32 +32,25 @@ function calFinish(){
   const openRec = calData.open.filter(r => r.bl < .35);
   if(openRec.length < 10 || calData.blink.length < 10 || calData.squint.length < 5) return calFail("Couldn't see your face clearly. Try better light.");
   relearn(openRec);
-  const bL = det.baseL, bR = det.baseR, oB = det.openB;
-  const oOf = r => (r.eL/bL + r.eR/bR) / 2;
-  // the 3rd deepest frame: robust to one glitch, and still works when a slow camera catches only ~1 shut frame per blink
-  const top3 = a => [...a].sort((x,y)=>y-x)[Math.min(2, a.length-1)];
-  const closedO = Math.min(.8, -top3(calData.blink.map(r => -oOf(r))));
-  const closedB = Math.max(oB + .15, top3(calData.blink.map(r => r.bl)));
-  const cE = r => clamp01((1 - oOf(r)) / Math.max(.2, 1 - closedO));
-  const cB = r => clamp01((r.bl - oB) / Math.max(.15, closedB - oB));
-  const sd = a => { const m = a.reduce((x,y)=>x+y,0)/a.length; return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length); };
-  // how cleanly each signal tells a blink from a squint, against its jitter with open eyes
-  const sep = f => Math.max(0, top3(calData.blink.map(f)) - pct(calData.squint.map(f), .9)) / (sd(openRec.map(f)) + .05);
-  let wE = Math.max(.2, sep(cE)), wB = Math.max(.2, sep(cB)); const sum = wE + wB; wE /= sum; wB /= sum;
-  wE = Math.min(.8, Math.max(.2, wE)); wB = 1 - wE;
-  const fused = r => wE*cE(r) + wB*cB(r);
-  const squintC = pct(calData.squint.map(fused), .9), blinkC = top3(calData.blink.map(fused));
-  let dips = 0, was = false; for(const r of calData.blink){ const d = fused(r) > (squintC + blinkC)/2; if(d && !was) dips++; was = d; }
-  if(blinkC < .55 || dips < 1) return calFail("We didn't catch a blink. Blink fully and try again.");
-  const noise = sd(openRec.map(fused)) + sd(calData.squint.map(fused));
-  let T = squintC + (blinkC - squintC) * .4;           // between your squint and your blink (nearer the squint, so quick half-caught blinks count)…
-  T = Math.max(T, squintC + .12, squintC + noise * 1.5); // …always clearly past the squint, even with jitter
-  T = Math.min(.72, Math.max(.45, T));                  // capped so even a very quick half-caught blink still counts
-  cal = { v:2, T:+T.toFixed(3), closedO:+closedO.toFixed(3), closedB:+closedB.toFixed(3), wE:+wE.toFixed(2), wB:+wB.toFixed(2), noise:+noise.toFixed(3), glasses: opts.glasses, at: Date.now() };
+  const bL = det.baseL, bR = det.baseR;
+  const xOf = r => Math.max(r.eL/bL, r.eR/bR);          // the more-open eye, as a share of its open size
+  const sOf = r => Math.min(r.bL ?? r.bl, r.bR ?? r.bl); // tracker score of the less-shut eye
+  const kth = (a, k) => [...a].sort((p,q) => p-q)[Math.min(k, a.length-1)];
+  // your blinks: how far your eyes shut (3rd deepest frame, robust to one glitch)
+  const blinkX = kth(calData.blink.map(xOf), 2);
+  const closedB = -kth(calData.blink.map(r => -sOf(r)), 2);
+  // your squint: how far it narrows (5th percentile, so a natural blink during it doesn't count)
+  const squintX = pct(calData.squint.map(xOf), .05);
+  let dips = 0, was = false; for(const r of calData.blink){ const d = xOf(r) < (blinkX + 1)/2 * .5; if(d && !was) dips++; was = d; }
+  if(blinkX > .35 || dips < 1) return calFail("We didn't catch a blink. Blink fully and try again.");
+  // your line: closer to your blink than to your squint
+  let X = blinkX + Math.max(0, squintX - blinkX) * .45;
+  X = Math.min(.3, Math.max(.1, X));
+  cal = { v:3, X:+X.toFixed(3), closedB:+Math.max(det.openB + .2, closedB).toFixed(3), blinkX:+blinkX.toFixed(3), squintX:+squintX.toFixed(3), glasses: opts.glasses, at: Date.now() };
   localStorage.setItem(calKey(), JSON.stringify(cal));
   BLINK_RATIO = thrNow(); $('eyeline').style.left = (BLINK_RATIO/1.2*100) + '%';
   det.rec = null;
-  const close = blinkC - squintC < .2;
+  const close = squintX - blinkX < .12;
   // blink test, using the exact same detector as the game
   calPhase = 3; testCount = 0; $('calCount').textContent = '0';
   $('calStep').textContent = 'TEST IT'; $('calTitle').textContent = 'Try to fool it';
